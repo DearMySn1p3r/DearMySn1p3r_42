@@ -556,6 +556,19 @@ textarea.ooc{min-height:150px;padding:10px 12px;font-size:12.5px;line-height:1.6
 .skin-instagram .bub.stk img.msgimg{border-radius:18px;}
 .skin-discord .bub.stk img.msgimg{border-radius:8px;}
 .haswall.skin-imessage .bub::before,.haswall.skin-imessage .bub::after{display:none!important;}
+/* 내 스킨 */
+#csTop,#csBot{position:relative;}
+#chatCard.skin-custom{background:var(--c-bg);}
+.skin-custom #msgs{background:transparent;}
+.skin-custom.cs-top .ccHeader,.skin-custom.cs-bot .ibar{display:none!important;}
+.skin-custom .msg,.skin-custom .msg.me,.skin-custom .msg.cont{display:block;margin:0;position:relative;flex-shrink:0;}
+.skin-custom #scroller>*{flex-shrink:0;}
+.ctext{white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;}
+.cav{display:block;width:100%;height:100%;min-width:16px;min-height:16px;border-radius:inherit;overflow:hidden;background:var(--c-av);cursor:pointer;}
+.skin-custom .fxmark,.skin-custom .msg.me .fxmark{top:-6px;right:0;left:auto;}
+.skin-custom .bub.pic,.skin-custom .bub.stk{vertical-align:top;}
+#chatCard.exporting{width:380px!important;max-width:none!important;flex-shrink:0;}
+.exporting .cs *,.exporting .cs *::before,.exporting .cs *::after{animation:none!important;transition:none!important;}
 /* 답장 */
 .rq{display:block;width:0;min-width:100%;overflow:hidden;padding:1px 0 7px;margin-bottom:7px;border-bottom:1px solid rgba(0,0,0,.1);font-size:12px;line-height:1.4;white-space:nowrap;}
 .bub.hasq{min-width:min(190px,100%);}
@@ -652,6 +665,24 @@ button,.skin,.sw,.addpic,.bub,.av,.hav,.mav,.pav,summary{touch-action:manipulati
   #chatCard{border-radius:20px;}
   .st-r .btn.plain .ic{display:none;}
 }
+/* 내 스킨 편집칸, 저장 크기 */
+.skin.wide{grid-column:1/-1;display:flex;align-items:center;gap:10px;text-align:left;padding:5px 10px 5px 5px;}
+.skin.wide .mini{width:58px;flex-shrink:0;}
+.skin.wide>span{margin:0;}
+.skin.wide>span small{display:block;font-size:10.5px;font-weight:400;color:var(--muted);}
+.skinbox{margin-top:10px;}
+.skinbox[hidden]{display:none;}
+textarea.ooc.code{min-height:190px;font-family:Consolas,Menlo,'Pretendard',monospace;font-size:11.5px;line-height:1.55;tab-size:2;}
+.skinact{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.skinnotes p{font-size:11px;line-height:1.5;color:var(--accent-ink);background:var(--accent-soft);border-radius:9px;padding:6px 10px;margin-top:6px;}
+.seg.wrap3{display:grid;grid-template-columns:repeat(3,1fr);}
+.sizerow{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:12px;color:var(--ink-2);}
+.sizerow[hidden]{display:none;}
+.sizerow .inp{width:84px;}
+.card-h + .sizebox .sub{margin-top:0;}
+.sizebox{padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:10px;}
+.chip[hidden]{display:none;}
+@media (hover:none),(pointer:coarse){textarea.ooc.code{font-size:16px;}}
 /* 저장 결과 시트 (휴대폰) */
 .sheet{position:fixed;inset:0;z-index:120;display:flex;align-items:flex-end;justify-content:center;background:rgba(20,14,18,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:fadein .18s var(--ease);}
 .sheet[hidden]{display:none;}
@@ -732,6 +763,27 @@ button,.skin,.sw,.addpic,.bub,.av,.hav,.mav,.pav,summary{touch-action:manipulati
         <div class="card-h"><span class="step">02</span><h2>스타일</h2></div>
         <div class="sub">메신저</div>
         <div class="skins" id="skins"></div>
+        <div class="skinbox" id="skinBox" hidden>
+          <textarea class="ooc code" id="skinSrc" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="스킨 HTML" placeholder="HTML을 붙여넣으세요. 메시지가 들어갈 자리에 {{내용}}을 써요"></textarea>
+          <div class="skinnotes" id="skinNotes" role="status"></div>
+          <div class="skinact">
+            <button class="ghostbtn" id="skinAsk"><svg class="ic"><use href="#i-copy"/></svg>AI에게 줄 요청문 복사</button>
+            <button class="ghostbtn" id="skinFile"><svg class="ic"><use href="#i-down"/></svg>HTML 파일 불러오기</button>
+            <button class="ghostbtn" id="skinUndo" hidden><svg class="ic"><use href="#i-swap"/></svg>이전 코드로</button>
+            <input type="file" id="skinFileIn" accept=".html,.htm,.css,.txt,text/html,text/css,text/plain" hidden>
+          </div>
+          <details class="guide">
+            <summary><svg class="ic"><use href="#i-book"/></svg>스킨 작성법<svg class="ic chev"><use href="#i-chev"/></svg></summary>
+            <dl class="gbody">
+              <dt>나누기</dt><dd><code>&lt;!-- 상대 --&gt;</code><code>&lt;!-- 나 --&gt;</code> 아래에 메시지 하나의 모양을 써요. 하나만 쓰면 둘 다 같은 모양이 돼요.</dd>
+              <dt>더하기</dt><dd><code>&lt;!-- 위 --&gt;</code><code>&lt;!-- 아래 --&gt;</code><code>&lt;!-- 날짜 --&gt;</code><code>&lt;!-- 안내 --&gt;</code>도 바꿀 수 있어요. 안 쓰면 기본 모양이 나와요.</dd>
+              <dt>글자</dt><dd><code>{{내용}}</code><code>{{이름}}</code><code>{{시간}}</code><code>{{프로필}}</code><code>{{읽음}}</code><code>{{날짜}}</code><code>{{방이름}}</code><code>{{상태}}</code></dd>
+              <dt>상태</dt><dd><code>.is-me</code> 나, <code>.is-cont</code> 이어 보낸 메시지, <code>.is-last</code> 묶음의 마지막, <code>.is-photo</code> 사진만 있는 메시지</dd>
+              <dt>색상</dt><dd><code>var(--main)</code><code>var(--main-text)</code><code>var(--other)</code><code>var(--other-text)</code><code>var(--name)</code><code>var(--time)</code>을 쓰면 아래 색상 선택이 그대로 먹혀요.</dd>
+              <dt>배경</dt><dd>전체 배경과 글꼴은 <code>body</code>에, 대화 안쪽 여백은 <code>.chat-area</code>에 써요.</dd>
+            </dl>
+          </details>
+        </div>
         <div class="sub">색상 <small id="themeName"></small></div>
         <div class="themes" id="themes"></div>
         <div class="sub">배경 사진</div>
@@ -759,12 +811,18 @@ button,.skin,.sw,.addpic,.bub,.av,.hav,.mav,.pav,summary{touch-action:manipulati
 
       <section class="card">
         <div class="card-h"><span class="step">04</span><h2>화면</h2></div>
+        <div class="sizebox">
+          <div class="sub">저장 크기</div>
+          <div class="seg wrap3" id="ratioSeg" role="group" aria-label="저장 크기"><button data-r="free">대화 길이만큼</button><button data-r="9:16">9:16</button><button data-r="3:4">3:4</button><button data-r="4:5">4:5</button><button data-r="1:1">1:1</button><button data-r="custom">직접</button></div>
+          <div class="sizerow" id="ratioCustom" hidden><span>가로 1080 × 세로</span><input class="inp" type="number" inputmode="numeric" id="ratioH" min="800" max="4000" step="10" aria-label="세로 길이"><span>px</span></div>
+          <p class="note" id="ratioNote"></p>
+        </div>
         <div class="opts">
           <div class="toggle" id="readRow"><span id="readLabel">읽음 표시</span><button class="sw-toggle" id="readToggle" role="switch" aria-checked="false" aria-labelledby="readLabel"></button></div>
           <div class="toggle"><span id="phoneLabel">휴대폰 화면처럼<small>위에 상태바, 아래에 입력창을 붙여요</small></span><button class="sw-toggle" id="phoneToggle" role="switch" aria-checked="false" aria-labelledby="phoneLabel"></button></div>
           <div class="toggle"><span id="fxStillLabel">화면 효과를 사진에 남기기<small>PNG에 마지막 화면 효과가 멈춘 장면으로 들어가요</small></span><button class="sw-toggle on" id="fxStillToggle" role="switch" aria-checked="true" aria-labelledby="fxStillLabel"></button></div>
           <div class="toggle"><span id="roundLabel">모서리 둥글게 저장<small>PNG와 이미지 복사에서 카드 모서리를 메신저처럼 둥글게 잘라요</small></span><button class="sw-toggle on" id="roundToggle" role="switch" aria-checked="true" aria-labelledby="roundLabel"></button></div>
-          <div class="toggle"><span id="splitLabel">길면 나눠서 저장<small>PNG를 한 화면 높이씩 잘라 여러 장으로 저장해요</small></span><button class="sw-toggle" id="splitToggle" role="switch" aria-checked="false" aria-labelledby="splitLabel"></button></div>
+          <div class="toggle" id="splitRow"><span id="splitLabel">길면 나눠서 저장<small>PNG를 한 화면 높이씩 잘라 여러 장으로 저장해요</small></span><button class="sw-toggle" id="splitToggle" role="switch" aria-checked="false" aria-labelledby="splitLabel"></button></div>
           <div class="subopt" id="splitOpt" hidden><div class="seg" id="splitSize" role="group" aria-label="한 장 높이"><button data-h="480">짧게</button><button data-h="620" class="on">보통</button><button data-h="800">길게</button></div></div>
         </div>
       </section>
@@ -780,7 +838,7 @@ button,.skin,.sw,.addpic,.bub,.av,.hav,.mav,.pav,summary{touch-action:manipulati
     <div class="stage">
       <div class="stage-card">
         <div class="stage-bar">
-          <div class="st-l"><span class="ttl">미리보기</span><span class="chip" id="skinChip"></span></div>
+          <div class="st-l"><span class="ttl">미리보기</span><span class="chip" id="skinChip"></span><span class="chip" id="sizeChip" hidden></span></div>
           <div class="st-r">
             <button class="btn plain" id="fxPlayBtn" disabled><svg class="ic"><use href="#i-play"/></svg><span class="bl">효과 재생</span></button>
             <span class="vsep"></span>
@@ -801,7 +859,9 @@ button,.skin,.sw,.addpic,.bub,.av,.hav,.mav,.pav,summary{touch-action:manipulati
           </div>
           <div class="mmenu"><span>대화</span><span>편집</span><span>보기</span><span>친구</span><span>도움말</span></div>
           <div class="mprof"><div class="mav noimg" id="mav" title="프로필 사진 넣기"></div><div class="mpt"><div class="mpn"><span id="mpName"></span><em id="mpOn">온라인</em></div><div class="mps" id="mpStatus"></div></div><div class="mpi"><i data-icon="chat" data-size="14"></i><i data-icon="mail" data-size="14"></i><i data-icon="note" data-size="14"></i></div></div>
+          <div id="csTop" class="cs"></div>
           <div id="msgs"></div>
+          <div id="csBot" class="cs"></div>
           <div class="rtool"><span><b data-icon="font" data-size="14"></b>글꼴</span><span><b data-icon="smile" data-size="14"></b>이모티콘</span><span><b data-icon="mail" data-size="14"></b>파일</span><span><b data-icon="buzz" data-size="14"></b>흔들기</span><span class="sp">대화저장</span></div>
           <div class="ibar"><span class="ib-l" id="ibL"></span><span class="ib-f" id="ibF"></span><span class="ib-r" id="ibR"></span></div>
           <div class="rstat"><span id="rstatL"></span><span>◢</span></div>
@@ -888,6 +948,7 @@ const NATIVE={
  instagram:{bg:'#ffffff',wall:'#ffffff',hdr:'#ffffff',hdrT:'#000000',name:'#737373',left:'#efefef',leftT:'#000000',right:'#a13cf0',right2:'#3b82f6',rightT:'#ffffff',meta:'#8e8e8e',metaMe:'#8e8e8e',read:'#8e8e8e',av:'linear-gradient(45deg,#feda75,#fa7e1e 30%,#d62976 60%,#962fbf)',line:'#efefef',bar:'#ffffff',field:'#efefef',fieldT:'#8e8e8e'},
  line:{bg:'#8cabd8',wall:'#8cabd8',hdr:'#7d9dcc',hdrT:'#ffffff',name:'#2e3d52',left:'#ffffff',leftT:'#111111',right:'#8de055',right2:'#8de055',rightT:'#111111',meta:'#33455e',metaMe:'#33455e',read:'#33455e',av:'radial-gradient(circle at 35% 28%,#e3ecf6,#a9bfd9)',line:'#7894bf',bar:'#ffffff',field:'#f1f2f4',fieldT:'#9aa0a6'},
  retro:{bg:'#e3eaf6',wall:'#ffffff',hdr:'linear-gradient(180deg,#9dbdf3 0%,#6d98e6 48%,#3f6fd1 52%,#3563c0 100%)',hdrT:'#ffffff',name:'#2e5ccc',meName:'#5f6b7d',left:'#ffffff',leftT:'#222222',right:'#3f6fd1',right2:'#3f6fd1',rightT:'#ffffff',edge:'#3f6fd1',hi:'#ffffff',tool:'#f2f6fd',tool2:'#dce6f8',btn:'linear-gradient(180deg,#7ea2e8,#3f6fd1)',meta:'#8a93a6',metaMe:'#8a93a6',read:'#8a93a6',av:'linear-gradient(160deg,#a9c2ec,#6f93d6)',line:'#b3c2dd',bar:'#e3eaf6',field:'#ffffff',fieldT:'#999999'},
+ custom:{bg:'#f4f4f6',wall:'#f4f4f6',hdr:'#ffffff',hdrT:'#1e1e22',name:'#6b6b74',left:'#ffffff',leftT:'#1e1e22',right:'#3b3b46',right2:'#3b3b46',rightT:'#ffffff',meta:'#96969f',metaMe:'#96969f',read:'#96969f',av:'linear-gradient(180deg,#d5d5dc,#b3b3bd)',line:'#e4e4e8',bar:'#ffffff',field:'#f0f0f3',fieldT:'#9a9aa2'},
  discord:{bg:'#313338',wall:'#313338',hdr:'#2b2d31',hdrT:'#f2f3f5',name:'#f2f3f5',left:'#2b2d31',leftT:'#dbdee1',right:'#a3abff',right2:'#a3abff',rightT:'#dbdee1',meta:'#949ba4',metaMe:'#949ba4',read:'#949ba4',av:'linear-gradient(180deg,#6b76f5,#5865f2)',line:'#3f4147',bar:'#313338',field:'#383a40',fieldT:'#6d6f78'},
 };
 
@@ -903,6 +964,7 @@ const SKINS={
  line:{label:'라인',names:'others',avatar:'others',meta:'side',read:'each',readText:'읽음',readLabel:'읽음 표시',hAv:false,hLeft:'‹',hRight:'≡',sub:'',barL:'+',field:'Aa',barR:'☺'},
  discord:{label:'디스코드',names:'all',avatar:'all',meta:'name',read:'none',readText:'',readLabel:'',hAv:false,hLeft:'‹',hRight:'⋮',sub:'',barL:'+',field:r=>r?`@${r}에 메시지 보내기`:'메시지 보내기',barR:''},
  retro:{label:'메신저',names:'all',avatar:'none',meta:'name',read:'none',readText:'',readLabel:'',hAv:false,hLeft:'',hRight:'',sub:'',barL:'',field:'',barR:'보내기',phoneLabel:'도구막대·입력창 붙이기',phoneSub:'창 아래쪽에 입력칸과 도구막대가 생겨요'},
+ custom:{label:'내 스킨',names:'none',avatar:'none',meta:'none',read:'each',readText:'읽음',readLabel:'읽음 표시',hAv:false,hLeft:'‹',hRight:'≡',sub:'',barL:'+',field:'',barR:''},
 };
 
 const OOC_TEMPLATE=`*[OOC: 이전 RP 중지. 새로운 상황 전개. NPC와 PC 사이에 오간 일상적인 문자 기록을 출력한다. 형식은 아래를 따른다. 일상적인 대화나, 두 사람 사이의 중요한 사건이나, 다른 사람에게 보내려다 잘못 보낸 문자가 뒤섞인다. 평소 두 사람이 나눌 법한 간단한 메시지로 서술해야 한다.
@@ -929,7 +991,7 @@ const OOC_TEMPLATE=`*[OOC: 이전 RP 중지. 새로운 상황 전개. NPC와 PC 
 
 메시지 내용에는 PC와 NPC의 감정이나 상태에 따라 HTML 형식 사용 가능. 필요할 경우 오타를 내도 괜찮다.]*`;
 
-const state={skin:'kakao',theme:'rose',showRead:false,phone:false,meName:'',roomName:'',roomEdited:false,statusMsg:'',fx:{},fxStill:true,parsed:[],parts:[],avatars:{},roomAvatar:'',slotPhotos:{},stkPhotos:{},wallpaper:'',wallDim:30,split:false,splitH:620,round:true};
+const state={skin:'kakao',theme:'rose',showRead:false,phone:false,meName:'',roomName:'',roomEdited:false,statusMsg:'',fx:{},fxStill:true,parsed:[],parts:[],avatars:{},roomAvatar:'',slotPhotos:{},stkPhotos:{},wallpaper:'',wallDim:30,split:false,splitH:620,round:true,ratio:'free',ratioH:1600,customSkin:''};
 const $=s=>document.querySelector(s);
 const card=$('#chatCard');
 const msgsEl=$('#msgs');
@@ -976,6 +1038,8 @@ function palette(){
 }
 function applyTheme(){const p=palette();
   Object.entries(p).forEach(([k,v])=>card.style.setProperty('--c-'+k,v));
+  // 내 스킨에서 쓰는 색 이름
+  Object.entries({main:p.right,'main-text':p.rightT,other:p.left,'other-text':p.leftT,name:p.name,time:p.meta,bg:p.bg}).forEach(([k,v])=>card.style.setProperty('--'+k,v));
   document.documentElement.style.setProperty('--av',p.av);}
 
 // ---- SVG 아이콘 (16x16 기준) ----
@@ -1003,19 +1067,20 @@ const MINI={
  imessage:'<rect class="s2" x="9" y="7" width="32" height="10" rx="5"/><circle class="s2" cx="10" cy="16" r="2"/><rect class="s1" x="31" y="23" width="32" height="10" rx="5"/><circle class="s1" cx="62" cy="32" r="2"/>',
  instagram:'<circle class="s2" cx="12" cy="13" r="3.5"/><rect class="s2" x="18" y="8" width="26" height="10" rx="5"/><rect class="s1" x="34" y="23" width="29" height="10" rx="5"/>',
  line:'<circle class="s2" cx="12" cy="11" r="3.5"/><path class="s2" d="M19 8l3 2.5V9a2 2 0 0 1 2-2h19a3 3 0 0 1 3 3v4a3 3 0 0 1-3 3H25a3 3 0 0 1-3-3v-1.5z"/><path class="s1" d="M63 24l-3 2.5V25a2 2 0 0 0-2-2H39a3 3 0 0 0-3 3v4a3 3 0 0 0 3 3h18a3 3 0 0 0 3-3v-1.5z"/>',
+ custom:'<path class="s1" d="M27 12l-9 8 9 8M45 12l9 8-9 8M39 9l-6 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
  discord:'<circle class="s2" cx="13" cy="12" r="4.5"/><rect class="s1" x="21" y="8" width="16" height="3" rx="1.5"/><rect class="s2" x="21" y="14" width="34" height="3" rx="1.5"/><circle class="s2" cx="13" cy="28" r="4.5"/><rect class="s1" x="21" y="24" width="12" height="3" rx="1.5"/><rect class="s2" x="21" y="30" width="28" height="3" rx="1.5"/>',
  retro:'<rect x="9.5" y="5.5" width="53" height="29" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.2" class="s2"/><path class="s1" d="M12 5.5h48a2.5 2.5 0 0 1 2.5 2.5v3h-53V8A2.5 2.5 0 0 1 12 5.5z"/><rect class="s1" x="14" y="16" width="14" height="2.5" rx="1.25"/><rect class="s2" x="14" y="21.5" width="30" height="2.5" rx="1.25"/><rect class="s2" x="14" y="27" width="22" height="2.5" rx="1.25"/>',
 };
 function miniHTML(k){return `<div class="mini"><svg viewBox="0 0 72 40" fill="currentColor" aria-hidden="true">${MINI[k]}</svg></div>`;}
 function renderSkins(){const box=$('#skins');box.innerHTML='';
   Object.entries(SKINS).forEach(([k,s])=>{const b=document.createElement('button');
-    b.className='skin'+(k===state.skin?' on':'');b.setAttribute('aria-pressed',k===state.skin);
-    b.innerHTML=miniHTML(k)+`<span>${s.label}</span>`;
+    b.className='skin'+(k===state.skin?' on':'')+(k==='custom'?' wide':'');b.setAttribute('aria-pressed',k===state.skin);
+    b.innerHTML=miniHTML(k)+`<span>${s.label}${k==='custom'?'<small>HTML로 원하는 모양을 직접 입혀요</small>':''}</span>`;
     b.onclick=()=>{state.skin=k;renderSkins();renderSwatches();syncOptions();applyTheme();render();};
     box.appendChild(b);});}
 function setTheme(k){state.theme=k;renderSwatches();applyTheme();render();}
 function renderSwatches(){const box=$('#themes');box.innerHTML='';
-  $('#themeName').innerHTML=state.theme==='native'?`<b>원본</b> · ${SKINS[state.skin].label} 실제 색`:`<b>${THEME_NAMES[state.theme]||state.theme}</b>`;
+  $('#themeName').innerHTML=state.theme==='native'?`<b>원본</b> · ${state.skin==='custom'?'무채색':SKINS[state.skin].label+' 실제 색'}`:`<b>${THEME_NAMES[state.theme]||state.theme}</b>`;
   const p=NATIVE[state.skin];
   const nb=document.createElement('button');nb.className='sw-native'+(state.theme==='native'?' on':'');
   nb.innerHTML=`<i style="background:linear-gradient(135deg,${p.bg} 50%,${p.right} 50%)"></i>원본`;
@@ -1025,8 +1090,9 @@ function renderSwatches(){const box=$('#themes');box.innerHTML='';
     const nm=THEME_NAMES[t.key]||t.key;d.title=nm;d.setAttribute('aria-label',nm+' 색상');d.onclick=()=>setTheme(t.key);box.appendChild(d);});}
 function syncOptions(){const sk=SKINS[state.skin];
   $('#readRow').style.display=sk.read==='none'?'none':'flex';
+  $('#skinBox').hidden=state.skin!=='custom';
   $('#readLabel').textContent=sk.readLabel;
-  $('#statusMsg').style.display=state.skin==='retro'?'block':'none';
+  $('#statusMsg').style.display=(state.skin==='retro'||state.skin==='custom')?'block':'none';
   $('#phoneLabel').innerHTML=`${sk.phoneLabel||'휴대폰 화면처럼'}<small>${sk.phoneSub||'위에 상태바, 아래에 입력창을 붙여요'}</small>`;}
 
 function bindToggle(sel,key){const el=$(sel);
@@ -1036,9 +1102,9 @@ bindToggle('#phoneToggle','phone');
 bindToggle('#fxStillToggle','fxStill');
 bindToggle('#splitToggle','split');
 bindToggle('#roundToggle','round');
-$('#splitToggle').addEventListener('click',()=>{$('#splitOpt').hidden=!state.split;});
+$('#splitToggle').addEventListener('click',()=>syncSize());
 $('#splitSize').onclick=e=>{const b=e.target.closest('button');if(!b)return;state.splitH=+b.dataset.h;syncSplit();};
-function syncSplit(){$('#splitSize').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.h===state.splitH));$('#splitOpt').hidden=!state.split;}
+function syncSplit(){$('#splitSize').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.h===state.splitH));syncSize();}
 
 // ---- 기기 ----
 const IS_TOUCH=matchMedia('(hover:none),(pointer:coarse)').matches;
@@ -1258,23 +1324,30 @@ function render(limit){
   $('#ibF').textContent=typeof sk.field==='function'?sk.field(room):sk.field;
   $('#sbTime').textContent=barTime();
 
+  skinSlots({name:partner,room,status:state.statusMsg,time:barTime(),avatar:hSrc,pick:hav.onclick});
+  const fixed=outSize();msgsEl.style.minHeight='';if(fixed)msgsEl.style.minHeight=bodyHeight(fixed)+'px';
   msgsEl.innerHTML='';
   mountWall();
   const sc=document.createElement('div');sc.id='scroller';msgsEl.appendChild(sc);
   const P=state.parsed;
-  if(!P.length){$('#fxPlayBtn').disabled=true;sc.innerHTML='<div class="sys empty-note">왼쪽에 문자를 붙여넣으면 여기에 나타나요</div>';layoutWall();return sc;}
+  if(!P.length){$('#fxPlayBtn').disabled=true;sc.innerHTML='<div class="sys empty-note">왼쪽에 문자를 붙여넣으면 여기에 나타나요</div>';layoutWall();updateSizeChip();return sc;}
+  const cs=state.skin==='custom'&&!SKIN.error?SKIN.parts:null;
+  if(state.skin==='custom'&&!cs){$('#fxPlayBtn').disabled=true;const d=document.createElement('div');d.className='sys empty-note';d.textContent=SKIN.error;sc.appendChild(d);layoutWall();updateSizeChip();return sc;}
+  const csRow=(html,v)=>{const d=document.createElement('div');d.className='cs';d.appendChild(fillPart(html,v));sc.appendChild(d);return d;};
 
   let topDate='';
   const firstDiv=P.find(o=>o.type==='date');
   if(firstDiv)topDate=firstDiv.text;
   else{for(const o of P){if(o.type==='msg'){const dm=o.time.match(DATE_RE);if(dm){topDate=dm[0];break;}}}}
-  if(topDate){const d=document.createElement('div');d.className='topdate';d.innerHTML=`<i></i><span>${escapeHTML(topDate)}</span><i></i>`;sc.appendChild(d);}
+  if(topDate&&cs&&cs.date!==undefined){if(cs.date)csRow(cs.date,{date:topDate,content:topDate,room});}
+  else if(topDate){const d=document.createElement('div');d.className='topdate';d.innerHTML=`<i></i><span>${escapeHTML(topDate)}</span><i></i>`;sc.appendChild(d);}
 
   let prevSender=null,prevType=null,slotCounter=0,stkCounter=0,shown=0,lastSep='';
   for(let pi=0;pi<P.length;pi++){const o=P[pi];
     if(o.type==='date'){prevType='date';prevSender=null;continue;}
     if(limit!=null&&shown>=limit)break;
-    if(o.type==='sys'){const d=document.createElement('div');d.className='sys';d.textContent=o.text;sc.appendChild(d);prevSender=null;prevType='sys';shown++;continue;}
+    if(o.type==='sys'){if(cs&&cs.sys!==undefined){if(cs.sys)csRow(cs.sys,{content:o.text,room});}
+      else{const d=document.createElement('div');d.className='sys';d.textContent=o.text;sc.appendChild(d);}prevSender=null;prevType='sys';shown++;continue;}
 
     const isMe=o.sender===state.meName;
     const clk=clockOnly(o.time);
@@ -1289,6 +1362,20 @@ function render(limit){
     const fx=fxOf(o);if(fx)row.dataset.fx=fx;
 
     const avSrc=state.avatars[o.sender];
+    if(cs){let html=quote?`<span class="rq"><b>${escapeHTML(quote.who)}</b><span>${escapeHTML(quote.text)}</span></span>`:'',txt='',pics=0;
+      buildParts(body).forEach(pt=>{
+        if(pt.t==='text'){const f=fmt(pt.v);const plain=f.replace(/<[^>]+>/g,'').trim();txt+=plain;if(plain||/<img|<br/i.test(f))html+=pics?f.replace(/^\s+/,'\n'):f;return;}
+        const stk=pt.t==='stk',idx=stk?stkCounter++:slotCounter++,src=(stk?state.stkPhotos:state.slotPhotos)[idx];
+        if(src){pics++;html=html.replace(/\s+$/,'')+(txt?'\n':'')+`<span class="bub ${stk?'stk':'pic'}"><img class="msgimg" src="${src}" alt=""><span class="del" data-${stk?'sdel':'del'}="${idx}">×</span></span>`;}
+        else{txt+='x';html+=`<span class="addpic" data-${stk?'stk':'slot'}="${idx}">(${stk?'스티커':'사진'})</span>`;}});
+      const st=fillPart(isMe?cs.me:cs.other,{name:o.sender,time:clk,date:topDate,content:plainQuote(body),html:html.replace(/^\s+|\s+$/g,''),avatar:avSrc,read:state.showRead&&isMe?sk.readText:'',room,status:state.statusMsg});
+      st.className='cst '+(isMe?'u-is-me':'u-is-other')+(cont?' u-is-cont':'')+(pics&&!txt&&!quote?' u-is-photo':'');
+      st.querySelectorAll('.rq').forEach(q=>q.closest('[data-bub]').classList.add('hasq'));
+      st.querySelectorAll('[data-av]').forEach(a=>a.onclick=e=>{e.stopPropagation();pickAvatar(o.sender);});
+      if(fx){const mk=document.createElement('span');mk.className='fxmark';mk.textContent=fx;row.appendChild(mk);}
+      row.classList.add('cs');row.appendChild(st);
+      row.addEventListener('click',e=>{if(e.target.closest('.addpic,.del,[data-av]'))return;e.stopPropagation();openFx(o.key,row.querySelector('[data-bub]')||row);});
+      sc.appendChild(row);prevSender=o.sender;prevType='msg';shown++;continue;}
     const showAv=sk.avatar==='all'
       ||(sk.avatar==='others'&&(!isMe||(avSrc&&!sk.avBottom)))
       ||(sk.avatar==='group'&&group&&!isMe);
@@ -1342,6 +1429,7 @@ function render(limit){
     const nx=row.nextElementSibling;
     const same=!!(nx&&nx.classList.contains('msg')&&nx.dataset.sender===row.dataset.sender);
     row.classList.toggle('last',!same);
+    if(cs){row.firstElementChild.classList.contains('fxmark')?row.lastElementChild.classList.toggle('u-is-last',!same):row.firstElementChild.classList.toggle('u-is-last',!same);return;}
     if(sk.avBottom){const av=row.querySelector('.av');if(av)av.classList.toggle('ghost',same);}
     const isMe=row.classList.contains('me');const clk=row.dataset.clock;
     const lastWrap=row.querySelector('.bw-last');if(!lastWrap)return;
@@ -1365,6 +1453,8 @@ function render(limit){
   if(limit==null){
     $('#fxPlayBtn').disabled=!fxRows.length;
     drawStill(fxRows);
+    updateSizeChip();
+    if(fixed)sc.querySelectorAll('img').forEach(im=>{if(!im.complete)im.addEventListener('load',()=>{if(sc.isConnected)updateSizeChip();},{once:true});});
   }
   return sc;
 }
@@ -1399,8 +1489,8 @@ $('#copyOoc').onclick=()=>{copyText(OOC_TEMPLATE).then(()=>toast('OOC 양식을 
 function safeScale(want){const w=card.offsetWidth||380,h=card.offsetHeight||600;
   const max=IS_MOBILE?15e6:50e6;return Math.max(.5,Math.min(want,Math.sqrt(max/(w*h))));}
 // 캔버스를 직접 만들어 '고품질 보간'을 켜고 넘김 → 사진을 줄여 그릴 때 깨지지 않음
-function capture(scale){const r=card.getBoundingClientRect();const w=Math.ceil(r.width),h=Math.ceil(r.height);
-  const cv=document.createElement('canvas');cv.width=Math.max(1,Math.floor(w*scale));cv.height=Math.max(1,Math.floor(h*scale));hiCtx(cv);
+function capture(scale,out){const r=card.getBoundingClientRect();const w=Math.ceil(r.width),h=Math.ceil(r.height)-(state.skin==='custom'&&!out?2:0);// 그라데이션 배경이 맨 아래에서 한 줄 되풀이되는 것을 잘라 냄
+  const cv=document.createElement('canvas');cv.width=out?out.w:Math.max(1,Math.floor(w*scale));cv.height=out?out.h:Math.max(1,Math.floor(h*scale));hiCtx(cv);
   return html2canvas(card,{canvas:cv,width:w,height:h,scale,backgroundColor:palette().bg,useCORS:true,logging:false,scrollX:0,scrollY:0});}
 // 다 쓴 캔버스 메모리 즉시 반납 (아이폰 Safari 캔버스 한도 대응)
 function freeCanvas(c){if(c){c.width=0;c.height=0;}}
@@ -1413,29 +1503,27 @@ function roundCanvas(c,scale){if(!state.round)return c;
   x.lineTo(r[3],h);x.arcTo(0,h,0,h-r[3],r[3]);x.lineTo(0,r[0]);x.arcTo(0,0,r[0],0,r[0]);x.closePath();
   x.clip();x.drawImage(c,0,0);freeCanvas(c);return o;}
 async function snap(scale){
-  render();
-  card.classList.add('exporting');
-  try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+  if(outSize())return (await snapPages(scale,0,true))[0];
+  card.classList.add('exporting');render();
+  try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;await imagesReady();
     scale=safeScale(scale);
     return roundCanvas(await capture(scale),scale);}
-  finally{card.classList.remove('exporting');}}
+  finally{card.classList.remove('exporting');render();}}
 function fileBase(){return state.roomName||'문자';}
 // 긴 대화를 한 화면 높이씩 잘라 여러 장 찍기
-async function snapPages(scale,H){
-  const sc=render();card.classList.add('exporting');
-  try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;
-    const total=sc.offsetHeight;
-    if(total<=H*1.1){scale=safeScale(scale);return [roundCanvas(await capture(scale),scale)];}
-    const kids=[...sc.children];const pos=kids.map(el=>[el.offsetTop,el.offsetTop+el.offsetHeight]);const starts=[0];let start=0;
-    kids.forEach(el=>{const top=el.offsetTop,bot=top+el.offsetHeight;
-      if(bot+16-start>H&&top-10>start){start=top-10;starts.push(start);}});
-    const fxRows=[...sc.querySelectorAll('.msg[data-fx]')].map(r=>({r,top:r.offsetTop}));
-    const out=[];msgsEl.style.height=H+'px';layoutWall();scale=safeScale(scale);
-    for(const st of starts){sc.style.marginTop=(-st)+'px';
-      kids.forEach((el,k)=>{const top=pos[k][0],bot=pos[k][1];el.style.visibility=(top>=st-12&&(bot+16-st<=H||top-st<=12))?'':'hidden';});
-      drawStill(fxRows.filter(x=>x.top>=st&&x.top<st+H).map(x=>x.r));
-      out.push(roundCanvas(await capture(scale),scale));}
-    return out;}
+async function snapPages(scale,H,firstOnly){
+  const out=outSize();card.classList.add('exporting');
+  try{const sc=render();if(document.fonts&&document.fonts.ready)await document.fonts.ready;await imagesReady();
+    if(out){H=bodyHeight(out);scale=out.w/CARD_W;}
+    else if(sc.offsetHeight<=H*1.1){scale=safeScale(scale);return [roundCanvas(await capture(scale),scale)];}
+    const pages=planPages(sc,H),kids=[...sc.children],fxRows=[...sc.querySelectorAll('.msg[data-fx]')],res=[];
+    snapPages.count=pages.length;
+    msgsEl.style.height=msgsEl.style.minHeight=H+'px';layoutWall();if(!out)scale=safeScale(scale);
+    for(const p of firstOnly?pages.slice(0,1):pages){sc.style.marginTop=(-p.start)+'px';
+      kids.forEach(el=>{el.style.display='';el.style.visibility=p.items.has(el)?'':'hidden';});
+      drawStill(fxRows.filter(r=>p.items.has(r)));
+      res.push(roundCanvas(await capture(scale,out),scale));}
+    return res;}
   finally{msgsEl.style.height='';card.classList.remove('exporting');render();}}
 function download(url,name){const a=document.createElement('a');a.download=name;a.href=url;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();}
 function canvasBlob(c){return new Promise((res,rej)=>c.toBlob(b=>{freeCanvas(c);b?res(b):rej(new Error('blob'));},'image/png'));}
@@ -1469,9 +1557,9 @@ $('#saveBtn').onclick=async function(){
   if(typeof html2canvas==='undefined'){toast('저장 도구를 불러오지 못했어요. 새로고침해 주세요');return;}
   setBL(this,'저장 중…');this.disabled=true;
   try{
-    if(state.split){const pages=await snapPages(3,state.splitH);const files=[];
+    if(state.split||outSize()){const pages=await snapPages(3,state.splitH);const files=[];
       for(let i=0;i<pages.length;i++)files.push({blob:await canvasBlob(pages[i]),name:pages.length===1?fileBase()+'.png':`${fileBase()}_${i+1}.png`});
-      await deliver(files,pages.length===1?'한 장에 다 들어가서 한 장으로 저장했어요':`${pages.length}장으로 나눠 저장했어요`);}
+      await deliver(files,pages.length===1?(outSize()?'PNG로 저장했어요':'한 장에 다 들어가서 한 장으로 저장했어요'):`${pages.length}장으로 나눠 저장했어요`);}
     else{const c=await snap(3);await deliver([{blob:await canvasBlob(c),name:fileBase()+'.png'}],'PNG로 저장했어요');}}
   catch(e){console.error(e);toast('저장하지 못했어요. 사진 용량을 줄여 다시 시도해 주세요');}
   setBL(this,'PNG 저장');this.disabled=false;};
@@ -1481,7 +1569,7 @@ $('#copyImgBtn').onclick=async function(){
   if(!navigator.clipboard||typeof ClipboardItem==='undefined'){toast('이 브라우저는 이미지 복사를 지원하지 않아요. PNG로 저장해 주세요');return;}
   const btn=this;btn.disabled=true;setBL(btn,'복사 중…');
   const blob=snap(2).then(c=>new Promise(res=>c.toBlob(b=>{freeCanvas(c);res(b);},'image/png')));
-  try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast('이미지를 복사했어요. 원하는 곳에 붙여넣으세요');}
+  try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast(outSize()&&snapPages.count>1?`${snapPages.count}장 중 첫 장을 복사했어요. 전부 받으려면 PNG로 저장해 주세요`:'이미지를 복사했어요. 원하는 곳에 붙여넣으세요');}
   catch(e){console.error(e);toast('복사하지 못했어요. PNG로 저장해 주세요');}
   btn.disabled=false;setBL(btn,'이미지 복사');};
 
@@ -1503,9 +1591,9 @@ $('#gifBtn').onclick=async function(){
   try{
     if(document.fonts&&document.fonts.ready)await document.fonts.ready;
     const worker=ensureWorker();
-    const sc=render(null);
-    const bodyH=Math.max(300,Math.min(sc.offsetHeight,720));
     card.classList.add('exporting');
+    const sc=render(null),out=outSize();await imagesReady();
+    const bodyH=out?bodyHeight(out):Math.max(300,Math.min(sc.offsetHeight,720));
     msgsEl.style.height=bodyH+'px';
     const W=card.offsetWidth,H=card.offsetHeight,bg=palette().bg;
 
@@ -1522,7 +1610,7 @@ $('#gifBtn').onclick=async function(){
     while(scale>1&&W*H*scale*scale*4*est>budget)scale-=.25;
 
     // 모든 프레임을 한 장의 불투명 캔버스에 그려서 넘김 (이전 장면과 겹침 방지)
-    const fw=Math.round(W*scale),fh=Math.round(H*scale);
+    const fw=Math.round(W*scale),fh=Math.round(out?W*scale*out.h/out.w:H*scale);
     const frame=document.createElement('canvas');frame.width=fw;frame.height=fh;
     const fctx=frame.getContext('2d');
     const gif=new GIF({workers:2,quality:6,width:fw,height:fh,workerScript:worker,background:bg});
@@ -1655,7 +1743,7 @@ function fxDriver(row,type){
   if(FX_SCREEN[type]){const L=makeLayer();return {upd:buildScreen(L,type,row),done:()=>L.remove(),dur:FX_SCREEN[type].dur};}
   const flat=state.skin==='discord'||state.skin==='retro';
   const me=!flat&&row.classList.contains('me');
-  const bs=[...row.querySelectorAll('.bub')];bs.forEach(b=>b.style.zIndex=3);
+  const bs=[...row.querySelectorAll(state.skin==='custom'?'[data-bub]':'.bub')];bs.forEach(b=>b.style.zIndex=3);
   return {upd:t=>bs.forEach(b=>bubbleFx(b,type,t,me)),
     done:()=>bs.forEach(b=>{b.style.transform='';b.style.opacity='';b.style.zIndex='';b.style.transformOrigin='';}),dur:1400};}
 
@@ -1697,7 +1785,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeFx();});
 const PKEY='msggen.presets.v1';
 function loadPresets(){try{return JSON.parse(localStorage.getItem(PKEY)||'[]');}catch(e){return [];}}
 function storePresets(list){try{localStorage.setItem(PKEY,JSON.stringify(list));return true;}catch(e){toast('저장 공간이 부족해요. 사진이 많은 프리셋을 지워 주세요');return false;}}
-const PFIELDS=['skin','theme','phone','showRead','fxStill','round','split','splitH','wallpaper','wallDim','avatars','roomAvatar','roomName','meName','statusMsg'];
+const PFIELDS=['skin','theme','phone','showRead','fxStill','round','split','splitH','wallpaper','wallDim','avatars','roomAvatar','roomName','meName','statusMsg','ratio','ratioH','customSkin'];
 function themeSwatch(k){if(k==='native')return `linear-gradient(135deg,#e6e6ea 50%,#9a9aa2 50%)`;const t=THEMES.find(x=>x.key===k);if(!t)return '#ccc';return t.dark?`linear-gradient(135deg,${t.bg} 50%,${t.sw} 50%)`:t.sw;}
 function renderPresets(){const box=$('#plist');const list=loadPresets();box.className=list.length?'plist':'';
   if(!list.length){box.innerHTML='<div class="pempty">아직 저장한 프리셋이 없어요</div>';return;}
@@ -1715,6 +1803,8 @@ function applyPreset(p){const d=p.data;
   if(state.theme!=='native'&&!ALL_THEMES.some(t=>t.key===state.theme))state.theme='rose';
   state.roomEdited=!!d.roomName;$('#roomName').value=state.roomName||'';$('#statusMsg').value=state.statusMsg||'';
   [['#readToggle','showRead'],['#phoneToggle','phone'],['#fxStillToggle','fxStill'],['#roundToggle','round'],['#splitToggle','split']].forEach(([sel,k])=>{const el=$(sel);el.classList.toggle('on',!!state[k]);el.setAttribute('aria-checked',!!state[k]);});
+  if(d.customSkin!==undefined){skinSrc.value=state.customSkin;try{localStorage.setItem(SKIN_KEY,state.customSkin);}catch(e){}applySkin();}
+  if(state.ratio!=='free'&&state.ratio!=='custom'&&!RATIOS[state.ratio])state.ratio='free';state.ratioH=clampH(state.ratioH);saveSize();
   syncSplit();renderSkins();renderSwatches();syncOptions();applyTheme();refreshWallUI();refreshParts();render();
   closePreset();toast(`'${p.name}' 프리셋을 불러왔어요`);}
 $('#presetSave').onclick=()=>{const inp=$('#presetName');const name=inp.value.trim()||`프리셋 ${loadPresets().length+1}`;
@@ -1733,6 +1823,248 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closePreset();});
 let tt;function setBL(b,t){const s=b.querySelector('.bl');(s||b).textContent=t;}
 function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),1900);}
 
+// ================= 내 스킨 (HTML로 직접 꾸미기) =================
+const SKIN_KEY='msggen.skin.v1',SIZE_KEY='msggen.size.v1';
+// 처음 열었을 때와 CSS만 붙여넣었을 때 쓰는 기본 뼈대
+const BASE_SKIN=`<style>
+.row{display:flex;gap:9px;margin-top:12px}
+.is-cont .row{margin-top:4px}
+.is-me .row{flex-direction:row-reverse}
+.photo{width:38px;height:38px;border-radius:14px;flex-shrink:0}
+.is-cont .photo{visibility:hidden;height:0}
+.col{max-width:72%;display:flex;flex-direction:column;align-items:flex-start}
+.is-me .col{align-items:flex-end}
+.name{font-size:11.5px;color:var(--name);margin:0 4px 3px}
+.is-cont .name{display:none}
+.bubble{padding:9px 14px;border-radius:18px;font-size:14px;line-height:1.5;background:var(--other);color:var(--other-text)}
+.is-me .bubble{background:var(--main);color:var(--main-text)}
+.is-photo .bubble{padding:0;background:transparent}
+.time{font-size:10px;color:var(--time);margin:3px 4px 0}
+</style>
+
+<\!-- 상대 -->
+<div class="row">
+  <div class="photo">{{프로필}}</div>
+  <div class="col">
+    <div class="name">{{이름}}</div>
+    <div class="bubble">{{내용}}</div>
+    <div class="time">{{시간}}</div>
+  </div>
+</div>
+
+<\!-- 나 -->
+<div class="row">
+  <div class="col">
+    <div class="bubble">{{내용}}</div>
+    <div class="time">{{읽음}} {{시간}}</div>
+  </div>
+</div>`;
+const SKIN_PROMPT=`메신저 캡처용 메시지 스킨을 HTML과 CSS로 만들어 줘. 아래 규칙을 지키고, 설명 없이 코드 하나로만 출력해.
+
+[구성]
+맨 위에 <style>을 하나 쓰고, 그 아래를 주석으로 나눈다.
+<\!-- 위 --> 채팅방 머리 부분 (한 번만 나옴)
+<\!-- 상대 --> 상대 메시지 하나의 모양
+<\!-- 나 --> 내 메시지 하나의 모양
+<\!-- 날짜 --> 날짜 표시
+<\!-- 안내 --> 가운데 안내문
+<\!-- 아래 --> 맨 아래 입력창 부분 (한 번만 나옴)
+
+[자동으로 바뀌는 글자]
+{{이름}} {{시간}} {{내용}} {{프로필}} {{읽음}} {{날짜}} {{방이름}} {{상태}}
+{{프로필}}은 부모 칸을 꽉 채우는 정사각형 사진이라, 부모에 가로·세로·border-radius를 준다.
+안내문의 글자는 {{내용}}으로 쓴다.
+
+[상태에 따른 CSS]
+.is-me 내 메시지, .is-other 상대 메시지, .is-cont 같은 사람이 이어서 보낸 메시지, .is-last 이어진 묶음의 마지막, .is-photo 사진만 있는 메시지. 예: .is-cont .name{display:none}
+전체 배경과 글꼴은 body에, 메시지 목록의 안쪽 여백은 .chat-area에 쓴다.
+
+[제한]
+전체 너비는 380px이다.
+JavaScript, 애니메이션, position:fixed, filter, backdrop-filter, clip-path, mask, mix-blend-mode, object-fit, conic-gradient, repeating-linear-gradient, 외부 이미지는 쓰지 않는다.
+색은 hex나 rgba로 쓴다.
+
+[원하는 분위기]
+`;
+const SKIN_PARTS={'상대':'other','other':'other','left':'other','나':'me','me':'me','right':'me','위':'top','header':'top','top':'top','아래':'bottom','footer':'bottom','bottom':'bottom','날짜':'date','date':'date','안내':'sys','시스템':'sys','system':'sys'};
+const SKIN_VARS={'이름':'name',name:'name','시간':'time',time:'time','내용':'content','메시지':'content',content:'content',message:'content',text:'content',
+  '프로필':'avatar',avatar:'avatar',profile:'avatar','읽음':'read',read:'read','날짜':'date',date:'date','방이름':'room',room:'room','상태':'status',status:'status'};
+const VAR_RE=/\{\{\s*([^{}\s]+)\s*\}\}/g;
+const hasVar=(s,k)=>[...s.matchAll(VAR_RE)].some(m=>SKIN_VARS[m[1].toLowerCase()]===k);
+const NO_FACE='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" fill="#cfc6cb"/><circle cx="48" cy="38" r="17" fill="#fff"/><path d="M14 96c0-22 15-34 34-34s34 12 34 34z" fill="#fff"/></svg>');
+
+// 저장 도구가 못 읽는 최신 색 표기(oklch 등)를 rgba로 바꿔 줌
+const _cx=(()=>{const c=document.createElement('canvas');c.width=c.height=1;return c.getContext('2d',{willReadFrequently:true});})();
+function plainColors(css){return css.replace(/(?<![\w-])(?:oklch|oklab|lch|lab|hwb|color-mix|color)\((?:[^()]|\([^()]*\))*\)/gi,s=>{
+  if(/var\(/.test(s)||!CSS.supports('color',s))return s;
+  _cx.clearRect(0,0,1,1);_cx.fillStyle=s;_cx.fillRect(0,0,1,1);const d=_cx.getImageData(0,0,1,1).data;
+  return `rgba(${d[0]},${d[1]},${d[2]},${(d[3]/255).toFixed(3)})`;});}
+// 스킨의 class 이름이 이 페이지의 것과 섞이지 않게 앞에 u-를 붙임
+function renameSel(s){return s.replace(/(\[[^\]]*\])|([.#])((?:\\.|[\w\u0080-\uffff-])+)/g,(m,attr,p,id)=>attr?m:p+'u-'+id);}
+function splitSel(s){const out=[];let d=0,cur='';for(const ch of s){if(ch==='('||ch==='[')d++;if(ch===')'||ch===']')d--;if(ch===','&&!d){out.push(cur);cur='';}else cur+=ch;}out.push(cur);return out.map(x=>x.trim()).filter(Boolean);}
+const CARD_SEL='#chatCard.skin-custom',AREA_SEL='#chatCard.skin-custom #scroller';
+function scopeSel(s){
+  if(/^(:root|html|body|html\s+body)$/i.test(s))return {to:CARD_SEL,kind:'card'};
+  if(/^((html|body)\s+)*\.chat-area$/i.test(s))return {to:AREA_SEL,kind:'area'};
+  s=s.replace(/^((html|body|:root|\.chat-area)[\s>]+)+/i,'');
+  return {to:'#chatCard .cs '+renameSel(s),kind:'in'};}
+// body에 흔히 들어가는 height:100vh, display:flex 등은 카드 모양을 망가뜨려서 색·글꼴 계열만 받음
+function pickDecl(st,kind){const out=[];for(const p of st){
+    if(!/^(--|background|color$|font|letter-spacing|line-height|text-|word-)/.test(p)&&!(kind==='area'&&/^(padding|gap|row-gap)/.test(p)))continue;
+    out.push(`${p}:${st.getPropertyValue(p)}${st.getPropertyPriority(p)?' !important':''}`);}
+  // var()가 든 축약형은 낱개로 읽으면 비어 있어서 따로 챙김
+  ['background','font','padding','gap'].forEach(p=>{const v=st.getPropertyValue(p);if(/var\(/.test(v)&&(p==='background'||p==='font'||kind==='area'))out.push(`${p}:${v}`);});
+  return out.filter(x=>!/:\s*$/.test(x)).join(';');}
+function scopeRules(rules,parent){let out='';
+  for(const r of rules){
+    if(r.selectorText!==undefined&&r.style){
+      const sels=splitSel(r.selectorText).flatMap(s=>parent?parent.map(p=>s.includes('&')?s.replace(/&/g,p):p+' '+s):[s]);
+      const inn=[];
+      sels.forEach(s=>{const q=scopeSel(s);if(q.kind==='in')inn.push(q.to);else out+=`${q.to}{${pickDecl(r.style,q.kind)}}\n`;});
+      if(inn.length&&r.style.length)out+=`${inn.join(',')}{${r.style.cssText.replace(/position:\s*(fixed|sticky)/gi,'position: absolute')}}\n`;
+      if(r.cssRules&&r.cssRules.length)out+=scopeRules(r.cssRules,sels);
+    }else if(r.media&&r.cssRules)out+=`@media ${r.media.mediaText}{${scopeRules(r.cssRules,parent)}}\n`;
+    else if(r.conditionText!==undefined&&r.cssRules)out+=`@supports ${r.conditionText}{${scopeRules(r.cssRules,parent)}}\n`;
+    else if(/^@(-webkit-)?(keyframes|font-face)/i.test(r.cssText))out+=r.cssText+'\n';
+  }return out;}
+const FONT_HOST=/^(https:)?\/\/(fonts\.googleapis\.com|cdn\.jsdelivr\.net|fastly\.jsdelivr\.net|cdnjs\.cloudflare\.com|spoqa\.github\.io|hangeul\.pstatic\.net)\//i;
+function scopeCSS(css,fonts){
+  css=css.replace(/\/\*[\s\S]*?\*\//g,'').replace(/@import\s+(?:url\(\s*)?["']?([^"')\s;]+(?:;[^"')]*)?)["']?\s*\)?[^;]*;/gi,(m,u)=>{fonts.push(u);return '';});
+  const doc=document.implementation.createHTMLDocument('');const st=doc.createElement('style');st.textContent=plainColors(css);doc.head.appendChild(st);
+  return scopeRules(st.sheet?st.sheet.cssRules:[]);}
+
+function cleanTree(root){
+  root.querySelectorAll('script,iframe,frame,object,embed,link,meta,base,title,noscript,template,style,audio,video,foreignObject,animate,animateTransform,animateMotion,set').forEach(e=>e.remove());
+  root.querySelectorAll('*').forEach(e=>{[...e.attributes].forEach(a=>{const n=a.name.toLowerCase();
+      if(/^on/.test(n)||['srcset','action','formaction','ping','autofocus','contenteditable'].includes(n)||/^\s*(javascript|vbscript|data:text)/i.test(a.value)||(n==='href'&&!/^#/.test(a.value))){e.removeAttribute(a.name);return;}
+      if(n==='class')e.setAttribute('class',a.value.split(/\s+/).filter(Boolean).map(c=>'u-'+c).join(' '));
+      else if(n==='id'||n==='for')e.setAttribute(n,'u-'+a.value);
+      else if(n==='href'||n==='xlink:href')e.setAttribute(a.name,'#u-'+a.value.slice(1));
+      else if(/url\(\s*["']?#/.test(a.value))e.setAttribute(a.name,a.value.replace(/url\(\s*(["']?)#/g,'url($1#u-'));
+      else if(n==='style')e.setAttribute('style',plainColors(a.value).replace(/position\s*:\s*(fixed|sticky)/gi,'position:absolute'));});
+    if(/^(input|textarea|button|select)$/i.test(e.tagName)){e.setAttribute('tabindex','-1');if('readOnly' in e)e.readOnly=true;if(e.tagName==='BUTTON')e.type='button';}});}
+// {{내용}} 자리가 없는 HTML이면 가장 긴 글자를 내용 자리로 씀
+function guessContent(nodes){let best=null;
+  nodes.forEach(n=>{const w=n.ownerDocument.createTreeWalker(n,NodeFilter.SHOW_TEXT);let t=n.nodeType===3?n:w.nextNode();
+    for(;t;t=w.nextNode()){if(/\{\{/.test(t.data))continue;const l=t.data.trim().length;if(l&&(!best||l>best.data.trim().length))best=t;}});
+  if(best)best.data='{{내용}}';return !!best;}
+const nodesHTML=ns=>ns.map(n=>n.nodeType===1?n.outerHTML:n.nodeType===3?n.data:'').join('');
+
+function compileSkin(src){const out={css:'',parts:{},notes:[],error:''};
+  src=(src||'').replace(/^\s*```[a-z]*\s*\n/i,'').replace(/\n```[\s\S]*$/,'');
+  if(!src.trim()){out.error='HTML을 넣으면 여기에 적용돼요';return out;}
+  // 태그 없이 CSS만 붙여넣은 경우
+  if(!/<[a-z!]/i.test(src)&&/\{[^{}]*:[^{}]*\}/.test(src))src=`<style>${src}</style>`;
+  const doc=document.implementation.createHTMLDocument('');doc.body.innerHTML=src;const root=doc.body;
+  const fonts=[];root.querySelectorAll('link[href]').forEach(l=>{if(/stylesheet/i.test(l.rel||''))fonts.push(l.getAttribute('href'));});
+  const raw=[...root.querySelectorAll('style')].map(s=>s.textContent).join('\n');
+  try{out.css=scopeCSS(raw,fonts);}catch(e){console.error(e);out.notes.push('CSS를 읽지 못했어요. 괄호가 빠진 곳이 없는지 봐 주세요.');}
+  const okFonts=fonts.filter(u=>FONT_HOST.test(u));
+  if(okFonts.length<fonts.length)out.notes.push('알 수 없는 주소의 글꼴·CSS 파일은 뺐어요.');
+  out.css=okFonts.map(u=>`@import url(${JSON.stringify(u)});\n`).join('')+out.css;
+  cleanTree(root);
+  const marks=[];const w=doc.createTreeWalker(root,NodeFilter.SHOW_COMMENT);
+  while(w.nextNode()){const k=SKIN_PARTS[w.currentNode.data.trim().toLowerCase()];if(k)marks.push([k,w.currentNode]);}
+  if(marks.length){const nodesOf=new Set(marks.map(m=>m[1]));
+    marks.forEach(([k,c])=>{const ns=[];for(let n=c.nextSibling;n&&!nodesOf.has(n);n=n.nextSibling)ns.push(n);
+      if((k==='other'||k==='me')&&!hasVar(nodesHTML(ns),'content')&&guessContent(ns))out.notes.push(`'${k==='me'?'나':'상대'}'에 {{내용}}이 없어서 가장 긴 글자 자리에 메시지를 넣었어요.`);
+      out.parts[k]=nodesHTML(ns).trim();});
+  }else{const els=[...root.children];
+    if(els.length){let hit=els.filter(e=>hasVar(e.outerHTML,'content'));
+      if(!hit.length){const g=els.filter(e=>e.textContent.trim()).slice(0,2);hit=g.filter(e=>guessContent([e]));
+        if(hit.length)out.notes.push('{{내용}}이 없어서 가장 긴 글자 자리에 메시지를 넣었어요.');}
+      if(hit.length){out.parts.other=hit[0].outerHTML;if(hit[1])out.parts.me=hit[1].outerHTML;}}
+    else if(raw.trim()&&!root.textContent.trim()){// CSS만 있으면 기본 말풍선 뼈대에 입힘
+      const base=compileSkin(BASE_SKIN);out.css=base.css+out.css;out.parts=base.parts;
+      out.notes.push('CSS만 있어서 기본 말풍선에 입혔어요. .bubble .name .time .photo로 꾸밀 수 있어요.');}}
+  if(!out.parts.other&&!out.parts.me)out.error='메시지 모양을 찾지 못했어요. {{내용}}을 넣은 HTML을 붙여넣어 주세요';
+  out.parts.other=out.parts.other||out.parts.me;out.parts.me=out.parts.me||out.parts.other;
+  const all=out.css+' '+Object.values(out.parts).join(' ');
+  const weak=[['backdrop-filter','backdrop-filter'],['filter','(?:^|[^-])filter'],['clip-path','clip-path'],['mask','(?:^|[^-])mask(?:-image)?'],['mix-blend-mode','mix-blend-mode'],['object-fit','object-fit']]
+    .filter(([,r])=>new RegExp(r+'\\s*:\\s*(?!none|normal)','i').test(all)).map(x=>x[0]);
+  if(/conic-gradient/i.test(all))weak.push('conic-gradient');if(/repeating-(linear|radial)-gradient/i.test(all))weak.push('repeating-gradient');
+  if(weak.length)out.notes.push(`저장한 이미지에는 안 나올 수 있어요: ${[...new Set(weak)].join(', ')}`);
+  if(/(?<![\w-])(oklch|oklab|lch|lab|color-mix|color)\(/i.test(all))out.notes.push('저장이 안 될 수 있는 색 표기가 있어요. hex나 rgba로 바꿔 주세요.');
+  if(/url\(\s*["']?(https?:)?\/\//i.test(out.css.replace(/@import[^\n]*|@font-face\s*\{[^}]*\}/gi,''))||/<img[^>]+src="(https?:)?\/\//i.test(Object.values(out.parts).join('')))out.notes.push('인터넷 주소로 넣은 이미지는 저장할 때 빠질 수 있어요.');
+  return out;}
+
+let SKIN=null,skinStyle=null;
+function applySkin(){SKIN=compileSkin(state.customSkin);
+  if(!skinStyle){skinStyle=document.createElement('style');document.head.appendChild(skinStyle);}
+  skinStyle.textContent=SKIN.css;
+  const n=$('#skinNotes');n.textContent='';
+  [SKIN.error,...SKIN.notes].filter(Boolean).forEach(t=>{const p=document.createElement('p');p.textContent=t;n.appendChild(p);});}
+// 틀에 실제 값을 끼워 넣음
+function fillPart(html,v){const box=document.createElement('div');box.innerHTML=html;
+  const pick=k=>SKIN_VARS[k.toLowerCase()];
+  const plain=(m,k)=>{const n=pick(k);if(!n)return m;if(n==='avatar')return v.avatar||NO_FACE;const x=v[n];return x==null?'':String(x);};
+  [...box.querySelectorAll('*')].forEach(e=>[...e.attributes].forEach(a=>{if(!a.value.includes('{{'))return;
+    if(/^src$/i.test(a.name)&&hasVar(a.value,'avatar'))e.dataset.av='1';
+    e.setAttribute(a.name,a.value.replace(VAR_RE,plain));}));
+  const w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT),ts=[];while(w.nextNode())if(w.currentNode.data.includes('{{'))ts.push(w.currentNode);
+  ts.forEach(t=>{const f=document.createDocumentFragment();const par=t.parentNode;let last=0;
+    const add=s=>{if(s)f.appendChild(document.createTextNode(s));};
+    for(const m of t.data.matchAll(VAR_RE)){const k=pick(m[1]);if(!k)continue;add(t.data.slice(last,m.index));last=m.index+m[0].length;
+      if(k==='content'&&v.html!=null){const s=document.createElement('span');s.className='ctext';s.innerHTML=v.html;f.appendChild(s);par.setAttribute('data-bub','1');}
+      else if(k==='avatar'){const s=document.createElement('span');s.className='cav';s.dataset.av='1';if(v.avatar)paintAv(s,v.avatar);f.appendChild(s);}
+      else add(v[k]==null?'':String(v[k]));}
+    add(t.data.slice(last));
+    // 값이 비면 :empty가 듣도록 공백도 남기지 않음
+    if(!f.textContent.trim()&&!f.querySelector?.('*')&&!f.childElementCount)t.remove();else par.replaceChild(f,t);});
+  return box;}
+function skinSlots(v){const custom=state.skin==='custom'&&SKIN&&!SKIN.error;
+  [['#csTop','top'],['#csBot','bottom']].forEach(([sel,k])=>{const el=$(sel);el.innerHTML='';const has=custom&&SKIN.parts[k]!==undefined;
+    if(has&&SKIN.parts[k]){const b=fillPart(SKIN.parts[k],v);b.querySelectorAll('[data-av]').forEach(a=>a.onclick=v.pick);el.appendChild(b);}
+    card.classList.toggle(k==='top'?'cs-top':'cs-bot',!!has);});}
+
+const skinSrc=$('#skinSrc');let skinDeb,skinPrev=null;
+function setSkinSrc(v,keep){if(keep&&state.customSkin.trim()&&state.customSkin!==v&&state.customSkin!==BASE_SKIN){skinPrev=state.customSkin;$('#skinUndo').hidden=false;}
+  state.customSkin=v;if(skinSrc.value!==v)skinSrc.value=v;
+  try{localStorage.setItem(SKIN_KEY,v);}catch(e){}
+  applySkin();if(state.skin==='custom')render();}
+skinSrc.oninput=()=>{clearTimeout(skinDeb);skinDeb=setTimeout(()=>setSkinSrc(skinSrc.value),200);};
+$('#skinUndo').onclick=()=>{if(skinPrev==null)return;const p=skinPrev;skinPrev=null;$('#skinUndo').hidden=true;setSkinSrc(p);toast('이전 코드로 되돌렸어요');};
+$('#skinAsk').onclick=()=>copyText(SKIN_PROMPT).then(()=>toast('요청문을 복사했어요. 끝에 원하는 분위기를 적어 보내세요'),()=>toast('복사하지 못했어요'));
+$('#skinFile').onclick=()=>$('#skinFileIn').click();
+$('#skinFileIn').onchange=function(){const f=this.files[0];this.value='';if(!f)return;const r=new FileReader();r.onload=()=>{setSkinSrc(String(r.result),true);toast('파일을 불러왔어요');};r.onerror=()=>toast('파일을 읽지 못했어요');r.readAsText(f);};
+
+// ================= 저장 크기 =================
+const RATIOS={'9:16':1920,'3:4':1440,'4:5':1350,'1:1':1080};
+const OUT_W=1080,CARD_W=380;
+function outSize(){if(state.ratio==='free')return null;return {w:OUT_W,h:RATIOS[state.ratio]||state.ratioH};}
+// 카드 전체가 정해진 비율이 되도록 대화 부분 높이를 계산
+function bodyHeight(out){return Math.max(60,Math.ceil(card.offsetWidth*out.h/out.w)+(state.skin==='custom'?2:0)-(card.offsetHeight-msgsEl.offsetHeight));}
+function syncSize(){const f=state.ratio!=='free';
+  $('#ratioSeg').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.r===state.ratio);b.setAttribute('aria-pressed',b.dataset.r===state.ratio);});
+  $('#ratioCustom').hidden=state.ratio!=='custom';if(document.activeElement!==$('#ratioH'))$('#ratioH').value=state.ratioH;
+  $('#splitRow').style.display=f?'none':'';$('#splitOpt').hidden=f||!state.split;
+  $('#ratioNote').textContent=f?'모든 사진이 같은 크기로 저장돼요. 짧으면 아래를 비워 두고, 길면 같은 크기로 여러 장에 나눠요.':'대화 길이에 따라 사진 길이가 달라져요.';}
+function saveSize(){try{localStorage.setItem(SIZE_KEY,JSON.stringify({ratio:state.ratio,ratioH:state.ratioH}));}catch(e){}}
+$('#ratioSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;state.ratio=b.dataset.r;saveSize();syncSize();render();};
+const clampH=v=>Math.round(Math.min(4000,Math.max(800,+v||1600)));
+$('#ratioH').onchange=function(){state.ratioH=clampH(this.value);this.value=state.ratioH;saveSize();render();};
+// 메시지가 중간에 잘리지 않게 장을 나눔. 한 장보다 긴 메시지만 조금 겹쳐서 이어 자름
+function planPages(sc,H){const kids=[...sc.children].map(el=>({el,top:el.offsetTop,bot:el.offsetTop+el.offsetHeight}));
+  const pages=[{start:0,items:new Set()}];let cur=pages[0];
+  kids.forEach((k,i)=>{
+    if(k.bot+14-cur.start>H&&cur.items.size){let first=i;
+      // 시간 구분선만 앞 장 끝에 남지 않게 같이 넘김
+      const p=kids[i-1];if(p&&p.el.classList.contains('tsep')&&cur.items.size>1){cur.items.delete(p.el);first=i-1;}
+      cur={start:Math.max(0,kids[first].top-12),items:new Set(kids.slice(first,i).map(x=>x.el))};pages.push(cur);}
+    cur.items.add(k.el);
+    const step=Math.max(40,H-30);
+    while(k.bot+14-cur.start>H){cur={start:cur.start+step,items:new Set([k.el])};pages.push(cur);}});
+  return pages;}
+function updateSizeChip(){const chip=$('#sizeChip'),out=outSize();chip.hidden=!out;if(!out)return;
+  const sc=$('#scroller');if(!sc||card.classList.contains('exporting'))return;
+  card.classList.add('exporting');const n=planPages(sc,bodyHeight(out)).length;card.classList.remove('exporting');
+  chip.textContent=`${out.w}×${out.h}${n>1?` · ${n}장`:''}`;}
+const imagesReady=()=>Promise.all([...card.querySelectorAll('img')].map(im=>im.decode?im.decode().catch(()=>{}):0));
+
+// 마지막으로 쓴 저장 크기와 스킨 코드를 이어서 씀
+try{const z=JSON.parse(localStorage.getItem(SIZE_KEY)||'null');if(z&&(z.ratio==='custom'||RATIOS[z.ratio]))state.ratio=z.ratio;if(z)state.ratioH=clampH(z.ratioH);}catch(e){}
+let savedSkin=null;try{savedSkin=localStorage.getItem(SKIN_KEY);}catch(e){}
+state.customSkin=savedSkin||BASE_SKIN;skinSrc.value=state.customSkin;applySkin();syncSize();
 renderSkins();renderSwatches();syncOptions();applyTheme();refreshWallUI();refreshParts();render();
 </script>
 </body>
