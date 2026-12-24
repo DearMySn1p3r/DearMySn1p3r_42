@@ -129,6 +129,7 @@ textarea.ooc::placeholder{color:var(--faint);}
 .part.isme{background:var(--accent-soft);border-color:#f8d0dd;}
 .part.isme .pav.noimg::after,.part.isme .pdel{border-color:var(--accent-soft);}
 .pname{flex:1;min-width:0;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pname small{margin-left:6px;font-size:11px;font-weight:500;color:var(--muted);}
 .mebtn{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:5px 13px;font-size:12px;font-weight:600;cursor:pointer;flex-shrink:0;transition:.18s var(--ease);}
 .mebtn:hover{color:var(--ink);border-color:var(--line-2);}
 .mebtn.on{background:var(--accent);color:#fff;border-color:var(--accent);}
@@ -570,7 +571,7 @@ textarea.ooc{min-height:150px;padding:10px 12px;font-size:12.5px;line-height:1.6
 #chatCard.exporting{width:380px!important;max-width:none!important;flex-shrink:0;}
 .exporting .cs *,.exporting .cs *::before,.exporting .cs *::after{animation:none!important;transition:none!important;}
 /* 답장 */
-.rq{display:block;width:0;min-width:100%;overflow:hidden;padding:1px 0 7px;margin-bottom:7px;border-bottom:1px solid rgba(0,0,0,.1);font-size:12px;line-height:1.4;white-space:nowrap;}
+.rq{display:block;width:0;min-width:max(100%,140px);overflow:hidden;padding:1px 0 7px;margin-bottom:7px;border-bottom:1px solid rgba(0,0,0,.1);font-size:12px;line-height:1.4;white-space:nowrap;}
 .bub.hasq{min-width:min(190px,100%);}
 .rq b,.rq span{overflow:hidden;white-space:nowrap;}
 .rq b{display:block;font-weight:600;}
@@ -1005,7 +1006,7 @@ const OOC_TEMPLATE=`*[OOC: 이전 RP 중지. 새로운 상황 전개. NPC와 PC 
 
 메시지 내용에는 PC와 NPC의 감정이나 상태에 따라 HTML 형식 사용 가능. 필요할 경우 오타를 내도 괜찮다.]*`;
 
-const state={skin:'kakao',theme:'rose',showRead:false,phone:false,meName:'',roomName:'',roomEdited:false,statusMsg:'',fx:{},fxStill:true,parsed:[],parts:[],avatars:{},roomAvatar:'',slotPhotos:{},stkPhotos:{},wallpaper:'',wallDim:30,split:false,splitH:620,round:true,ratio:'free',ratioH:1600,customSkin:''};
+const state={skin:'kakao',theme:'rose',showRead:false,phone:false,meName:'',roomName:'',roomEdited:false,nickOf:'',statusMsg:'',fx:{},fxStill:true,parsed:[],parts:[],avatars:{},roomAvatar:'',slotPhotos:{},stkPhotos:{},wallpaper:'',wallDim:30,split:false,splitH:620,round:true,ratio:'free',ratioH:1600,customSkin:''};
 const $=s=>document.querySelector(s);
 const card=$('#chatCard');
 const msgsEl=$('#msgs');
@@ -1183,7 +1184,10 @@ function layoutWall(){const im=msgsEl.querySelector('.wall>img');if(!im)return;
 if(window.ResizeObserver)new ResizeObserver(()=>layoutWall()).observe(msgsEl);
 
 $('#statusMsg').oninput=function(){state.statusMsg=this.value;render();};
-$('#roomName').oninput=function(){state.roomName=this.value;state.roomEdited=true;refreshRoomAv();render();};
+$('#roomName').oninput=function(){state.roomName=this.value;state.roomEdited=true;state.nickOf=state.parts.length===2?state.parts.find(n=>n!==state.meName)||'':'';refreshParts();render();};
+// 1:1 대화에서 채팅방 이름을 바꾸면 상대 이름도 그 이름으로 보여 줌 (사진·좌우는 원래 이름으로 기억)
+function dispName(n){const r=state.roomName.trim();
+  return state.roomEdited&&r&&state.parts.length===2&&n===state.nickOf&&n!==state.meName&&!state.parts.includes(r)?r:n;}
 
 // ---- balanced-bracket parser ----
 function parse(text){const out=[];let i=0;const n=text.length;let lastSender=null,lastTime='';
@@ -1276,6 +1280,7 @@ function refreshParts(){const names=[];
   if(!state.meName||!names.includes(state.meName))state.meName=names[1]||names[0]||'';
   if(!state.roomEdited){const other=names.length>2?'':(names.find(n=>n!==state.meName)||names[0]||'');
     state.roomName=other;$('#roomName').value=other;}
+  if(state.roomEdited&&names.length===2&&!names.includes(state.nickOf))state.nickOf=names.find(n=>n!==state.meName)||'';
   refreshRoomAv();
   const box=$('#parts');box.innerHTML='';
   $('#swapBtn').style.display=names.length===2?'flex':'none';
@@ -1283,7 +1288,7 @@ function refreshParts(){const names=[];
   names.forEach(n=>{const src=state.avatars[n];const me=n===state.meName;
     const d=document.createElement('div');d.className='part'+(me?' isme':'');
     d.innerHTML=`<div class="pavw"><button class="pav${src?'':' noimg'}" aria-label="${escapeHTML(n)} 프로필 사진 넣기"></button><button class="pdel${src?' show':''}" aria-label="${escapeHTML(n)} 사진 빼기">×</button></div>
-      <span class="pname">${escapeHTML(n)}</span>
+      <span class="pname">${escapeHTML(dispName(n))}${dispName(n)!==n?`<small>${escapeHTML(n)}</small>`:''}</span>
       <button class="mebtn ${me?'on':''}">나</button>`;
     const pav=d.querySelector('.pav');paintAv(pav,src,n);
     pav.onclick=()=>pickAvatar(n);
@@ -1328,17 +1333,17 @@ function render(limit){
   hav.onclick=()=>pickAvatar((group||state.roomAvatar||!partner)?'__room__':partner);
   paintIcons();
   const mav=$('#mav');paintAv(mav,hSrc,'');mav.classList.toggle('noimg',!hSrc);mav.onclick=hav.onclick;
-  $('#mpName').textContent=group?state.roomName:partner;
+  $('#mpName').textContent=group?state.roomName:dispName(partner);
   $('#mpOn').textContent=group?`${state.parts.length}명 대화 중`:'온라인';
   $('#mpStatus').textContent=state.statusMsg;
-  $('#rstatL').textContent=(!group&&partner)?`✎ ${partner} 님이 메시지를 입력하고 있어요`:'';
+  $('#rstatL').textContent=(!group&&partner)?`✎ ${dispName(partner)} 님이 메시지를 입력하고 있어요`:'';
   $('#hSub').textContent=sk.sub?(group?`참여자 ${state.parts.length}명`:sk.sub):'';
   $('#hLeft').textContent=sk.hLeft;$('#hRight').textContent=sk.hRight;
   $('#ibL').textContent=sk.barL;$('#ibR').textContent=sk.barR;
   $('#ibF').textContent=typeof sk.field==='function'?sk.field(room):sk.field;
   $('#sbTime').textContent=barTime();
 
-  skinSlots({name:partner,room,status:state.statusMsg,time:barTime(),avatar:hSrc,pick:hav.onclick});
+  skinSlots({name:dispName(partner),room,status:state.statusMsg,time:barTime(),avatar:hSrc,pick:hav.onclick});
   const fixed=outSize();msgsEl.style.minHeight='';if(fixed)msgsEl.style.minHeight=bodyHeight(fixed)+'px';
   msgsEl.innerHTML='';
   mountWall();
@@ -1369,7 +1374,7 @@ function render(limit){
     if(sk.meta==='sep'&&clk&&clk!==lastSep){const t=document.createElement('div');t.className='tsep';t.textContent=clk;sc.appendChild(t);lastSep=clk;sep=true;}
     let body=o.content,quote=null;
     const qm=o.content.match(/^\s*>([^|]*)\|([\s\S]*)$/);
-    if(qm&&qm[1].trim()){const qs=quoteTarget(P,pi,qm[1],o.sender);quote={text:plainQuote(qm[1]),who:qs,me:qs===state.meName};body=qm[2].replace(/^\s+/,'');}
+    if(qm&&qm[1].trim()){const qs=quoteTarget(P,pi,qm[1],o.sender);quote={text:plainQuote(qm[1]),who:dispName(qs),me:qs===state.meName};body=qm[2].replace(/^\s+/,'');}
     const cont=!sep&&!quote&&prevType==='msg'&&prevSender===o.sender;
     const row=document.createElement('div');row.className='msg '+(isMe?'me':'left')+(cont?' cont':'');
     row.dataset.sender=o.sender;row.dataset.clock=clk;row.dataset.key=o.key;
@@ -1382,7 +1387,7 @@ function render(limit){
         const stk=pt.t==='stk',idx=stk?stkCounter++:slotCounter++,src=(stk?state.stkPhotos:state.slotPhotos)[idx];
         if(src){pics++;html=html.replace(/\s+$/,'')+(txt?'\n':'')+`<span class="bub ${stk?'stk':'pic'}"><img class="msgimg" src="${src}" alt=""><span class="del" data-${stk?'sdel':'del'}="${idx}">×</span></span>`;}
         else{txt+='x';html+=`<span class="addpic" data-${stk?'stk':'slot'}="${idx}">(${stk?'스티커':'사진'})</span>`;}});
-      const st=fillPart(isMe?cs.me:cs.other,{name:o.sender,time:clk,date:topDate,content:plainQuote(body),html:html.replace(/^\s+|\s+$/g,''),avatar:avSrc,read:state.showRead&&isMe?sk.readText:'',room,status:state.statusMsg});
+      const st=fillPart(isMe?cs.me:cs.other,{name:dispName(o.sender),time:clk,date:topDate,content:plainQuote(body),html:html.replace(/^\s+|\s+$/g,''),avatar:avSrc,read:state.showRead&&isMe?sk.readText:'',room,status:state.statusMsg});
       st.className='cst '+(isMe?'u-is-me':'u-is-other')+(cont?' u-is-cont':'')+(pics&&!txt&&!quote?' u-is-photo':'');
       st.querySelectorAll('.rq').forEach(q=>q.closest('[data-bub]').classList.add('hasq'));
       st.querySelectorAll('[data-av]').forEach(a=>a.onclick=e=>{e.stopPropagation();pickAvatar(o.sender);});
@@ -1400,7 +1405,7 @@ function render(limit){
     const col=document.createElement('div');col.className='bcol';
     const showName=sk.names==='every'||!cont&&(sk.names==='all'||(!isMe&&(sk.names==='others'||(sk.names==='group'&&group))));
     if(showName){const nm=document.createElement('div');nm.className='nm';
-      nm.innerHTML=`<span>${escapeHTML(o.sender)}</span>`+(sk.meta==='name'&&o.time?`<small>${escapeHTML(o.time)}</small>`:'');
+      nm.innerHTML=`<span>${escapeHTML(dispName(o.sender))}</span>`+(sk.meta==='name'&&o.time?`<small>${escapeHTML(o.time)}</small>`:'');
       col.appendChild(nm);}
 
     const qMode=!quote?'':(state.skin==='kakao'||state.skin==='line')?'in':(state.skin==='discord'||state.skin==='retro')?'line':'out';
@@ -1487,7 +1492,7 @@ function drawStill(rows){msgsEl.querySelectorAll('.fxlayer').forEach(x=>x.remove
 
 let deb;
 $('#ooc').oninput=function(){clearTimeout(deb);const v=this.value;deb=setTimeout(()=>{state.parsed=prepFx(parse(v));refreshParts();render();},110);};
-$('#clearBtn').onclick=()=>{$('#ooc').value='';state.parsed=[];state.roomEdited=false;state.meName='';state.slotPhotos={};state.stkPhotos={};state.fx={};refreshParts();render();};
+$('#clearBtn').onclick=()=>{$('#ooc').value='';state.parsed=[];state.roomEdited=false;state.nickOf='';state.meName='';state.slotPhotos={};state.stkPhotos={};state.fx={};refreshParts();render();};
 
 $('#oocTpl').textContent=OOC_TEMPLATE;
 function copyText(t){
@@ -1799,7 +1804,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeFx();});
 const PKEY='msggen.presets.v1';
 function loadPresets(){try{return JSON.parse(localStorage.getItem(PKEY)||'[]');}catch(e){return [];}}
 function storePresets(list){try{localStorage.setItem(PKEY,JSON.stringify(list));return true;}catch(e){toast('저장 공간이 부족해요. 사진이 많은 프리셋을 지워 주세요');return false;}}
-const PFIELDS=['skin','theme','phone','showRead','fxStill','round','split','splitH','wallpaper','wallDim','avatars','roomAvatar','roomName','meName','statusMsg','ratio','ratioH','customSkin'];
+const PFIELDS=['skin','theme','phone','showRead','fxStill','round','split','splitH','wallpaper','wallDim','avatars','roomAvatar','roomName','roomEdited','nickOf','meName','statusMsg','ratio','ratioH','customSkin'];
 function themeSwatch(k){if(k==='native')return `linear-gradient(135deg,#e6e6ea 50%,#9a9aa2 50%)`;const t=THEMES.find(x=>x.key===k);if(!t)return '#ccc';return t.dark?`linear-gradient(135deg,${t.bg} 50%,${t.sw} 50%)`:t.sw;}
 function renderPresets(){const box=$('#plist');const list=loadPresets();box.className=list.length?'plist':'';
   if(!list.length){box.innerHTML='<div class="pempty">아직 저장한 프리셋이 없어요</div>';return;}
@@ -1815,7 +1820,7 @@ function applyPreset(p){const d=p.data;
   state.avatars=Object.assign({},state.avatars);
   if(!SKINS[state.skin])state.skin='kakao';
   if(state.theme!=='native'&&!ALL_THEMES.some(t=>t.key===state.theme))state.theme='rose';
-  state.roomEdited=!!d.roomName;$('#roomName').value=state.roomName||'';$('#statusMsg').value=state.statusMsg||'';
+  state.roomEdited=d.roomEdited!==undefined?d.roomEdited:!!d.roomName;if(d.nickOf===undefined)state.nickOf='';$('#roomName').value=state.roomName||'';$('#statusMsg').value=state.statusMsg||'';
   [['#readToggle','showRead'],['#phoneToggle','phone'],['#fxStillToggle','fxStill'],['#roundToggle','round'],['#splitToggle','split']].forEach(([sel,k])=>{const el=$(sel);el.classList.toggle('on',!!state[k]);el.setAttribute('aria-checked',!!state[k]);});
   if(d.customSkin!==undefined){skinSrc.value=state.customSkin;try{localStorage.setItem(SKIN_KEY,state.customSkin);}catch(e){}applySkin();syncSkinName();}
   saveLast();
