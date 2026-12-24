@@ -1817,7 +1817,7 @@ function applyPreset(p){const d=p.data;
   if(state.theme!=='native'&&!ALL_THEMES.some(t=>t.key===state.theme))state.theme='rose';
   state.roomEdited=!!d.roomName;$('#roomName').value=state.roomName||'';$('#statusMsg').value=state.statusMsg||'';
   [['#readToggle','showRead'],['#phoneToggle','phone'],['#fxStillToggle','fxStill'],['#roundToggle','round'],['#splitToggle','split']].forEach(([sel,k])=>{const el=$(sel);el.classList.toggle('on',!!state[k]);el.setAttribute('aria-checked',!!state[k]);});
-  if(d.customSkin!==undefined){skinSrc.value=state.customSkin;try{localStorage.setItem(SKIN_KEY,state.customSkin);}catch(e){}applySkin();renderSkinList();$('#skinName').value=(loadSkins().find(x=>x.src===state.customSkin)||{}).name||'';}
+  if(d.customSkin!==undefined){skinSrc.value=state.customSkin;try{localStorage.setItem(SKIN_KEY,state.customSkin);}catch(e){}applySkin();syncSkinName();}
   saveLast();
   if(state.ratio!=='free'&&state.ratio!=='custom'&&!RATIOS[state.ratio])state.ratio='free';state.ratioH=clampH(state.ratioH);saveSize();
   syncSplit();renderSkins();renderSwatches();syncOptions();applyTheme();refreshWallUI();refreshParts();render();
@@ -2041,10 +2041,18 @@ function setSkinSrc(v,keep){if(keep&&state.customSkin.trim()&&state.customSkin!=
 const SKINS_KEY='msggen.skins.v1',LAST_KEY='msggen.last.v1';
 function loadSkins(){try{const l=JSON.parse(localStorage.getItem(SKINS_KEY)||'[]');return Array.isArray(l)?l:[];}catch(e){return [];}}
 function storeSkins(l){try{localStorage.setItem(SKINS_KEY,JSON.stringify(l));return true;}catch(e){toast('저장 공간이 부족해요. 사진이 많은 프리셋을 지워 주세요');return false;}}
+// 스킨에는 HTML과 함께 상태 메시지, 프로필 사진, 채팅방 사진도 넣음
+let curSkin='';
+function wearExtras(x){if(x.statusMsg!==undefined){state.statusMsg=x.statusMsg;$('#statusMsg').value=x.statusMsg;}
+  const av=x.avatars||{};
+  if(Object.keys(av).length||x.roomAvatar){state.avatars=Object.assign({},state.avatars,av);state.roomAvatar=x.roomAvatar||'';}
+  refreshParts();}
+function syncSkinName(){const l=loadSkins(),x=l.find(y=>y.name===curSkin&&y.src===state.customSkin)||l.find(y=>y.src===state.customSkin);
+  curSkin=x?x.name:'';$('#skinName').value=curSkin;renderSkinList();return x;}
 function renderSkinList(){const box=$('#skinList'),l=loadSkins();box.innerHTML='';
-  if(!l.length){box.innerHTML='<p>아래에 HTML을 넣고 이름을 붙여 저장하면 여기에 모여요.</p>';return;}
-  l.forEach(x=>{const d=document.createElement('div');d.className='myskin'+(x.src===state.customSkin?' on':'');
-    const go=document.createElement('button');go.className='go';go.textContent=x.name;go.onclick=()=>{$('#skinName').value=x.name;setSkinSrc(x.src,true);};
+  if(!l.length){box.innerHTML='<p>아래에 HTML을 넣고 이름을 붙여 저장하면 여기에 모여요. 상태 메시지와 프로필 사진도 같이 저장돼요.</p>';return;}
+  l.forEach(x=>{const d=document.createElement('div');d.className='myskin'+(x.name===curSkin&&x.src===state.customSkin?' on':'');
+    const go=document.createElement('button');go.className='go';go.textContent=x.name;go.onclick=()=>{flushSkin();curSkin=x.name;$('#skinName').value=x.name;wearExtras(x);setSkinSrc(x.src,true);saveLast();};
     const rm=document.createElement('button');rm.className='rm';rm.textContent='×';rm.setAttribute('aria-label',x.name+' 지우기');
     rm.onclick=()=>{if(!rm.classList.contains('ask')){rm.classList.add('ask');rm.textContent='지우기';setTimeout(()=>{rm.classList.remove('ask');rm.textContent='×';},3000);return;}
       if(storeSkins(loadSkins().filter(y=>y.name!==x.name))){renderSkinList();toast(`'${x.name}' 스킨을 지웠어요`);}};
@@ -2052,14 +2060,14 @@ function renderSkinList(){const box=$('#skinList'),l=loadSkins();box.innerHTML='
 $('#skinSave').onclick=()=>{flushSkin();const inp=$('#skinName'),l=loadSkins();
   if(!state.customSkin.trim()){toast('HTML을 먼저 넣어 주세요');return;}
   let name=inp.value.trim();if(!name){let n=1;while(l.some(x=>x.name==='내 스킨 '+n))n++;name='내 스킨 '+n;}
-  const i=l.findIndex(x=>x.name===name),item={name,src:state.customSkin};if(i>=0)l[i]=item;else l.push(item);
-  if(storeSkins(l)){inp.value=name;renderSkinList();toast(i>=0?`'${name}' 스킨을 새 코드로 바꿔 저장했어요`:`'${name}' 스킨을 저장했어요`);}};
+  const i=l.findIndex(x=>x.name===name),item={name,src:state.customSkin,statusMsg:state.statusMsg,avatars:Object.assign({},state.avatars),roomAvatar:state.roomAvatar};if(i>=0)l[i]=item;else l.push(item);
+  if(storeSkins(l)){curSkin=name;inp.value=name;renderSkinList();saveLast();toast(i>=0?`'${name}' 스킨을 지금 모습으로 바꿔 저장했어요`:`'${name}' 스킨을 저장했어요`);}};
 $('#skinName').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('#skinSave').click();};
 // 붙여넣자마자 창을 닫아도 남도록 바로 반영
 function flushSkin(){clearTimeout(skinDeb);if(skinSrc.value!==state.customSkin)setSkinSrc(skinSrc.value);}
 window.addEventListener('pagehide',flushSkin);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSkin();});
-function saveLast(){try{localStorage.setItem(LAST_KEY,JSON.stringify({skin:state.skin,theme:state.theme}));}catch(e){}}
+function saveLast(){try{localStorage.setItem(LAST_KEY,JSON.stringify({skin:state.skin,theme:state.theme,name:curSkin}));}catch(e){}}
 skinSrc.oninput=()=>{clearTimeout(skinDeb);skinDeb=setTimeout(()=>setSkinSrc(skinSrc.value),200);};
 $('#skinUndo').onclick=()=>{if(skinPrev==null)return;const p=skinPrev;skinPrev=null;$('#skinUndo').hidden=true;setSkinSrc(p);toast('이전 코드로 되돌렸어요');};
 $('#skinAsk').onclick=()=>copyText(SKIN_PROMPT).then(()=>toast('요청문을 복사했어요. 끝에 원하는 분위기를 적어 보내세요'),()=>toast('복사하지 못했어요'));
@@ -2103,8 +2111,8 @@ const imagesReady=()=>Promise.all([...card.querySelectorAll('img')].map(im=>im.d
 try{const z=JSON.parse(localStorage.getItem(SIZE_KEY)||'null');if(z&&(z.ratio==='custom'||RATIOS[z.ratio]))state.ratio=z.ratio;if(z)state.ratioH=clampH(z.ratioH);}catch(e){}
 let savedSkin=null;try{savedSkin=localStorage.getItem(SKIN_KEY);}catch(e){}
 state.customSkin=savedSkin||BASE_SKIN;skinSrc.value=state.customSkin;applySkin();syncSize();
-$('#skinName').value=(loadSkins().find(x=>x.src===state.customSkin)||{}).name||'';renderSkinList();
-try{const z=JSON.parse(localStorage.getItem(LAST_KEY)||'null');if(z){if(SKINS[z.skin])state.skin=z.skin;if(z.theme==='native'||ALL_THEMES.some(t=>t.key===z.theme))state.theme=z.theme;}}catch(e){}
+try{const z=JSON.parse(localStorage.getItem(LAST_KEY)||'null');if(z){if(SKINS[z.skin])state.skin=z.skin;if(z.theme==='native'||ALL_THEMES.some(t=>t.key===z.theme))state.theme=z.theme;curSkin=z.name||'';}}catch(e){}
+{const x=syncSkinName();if(x&&state.skin==='custom')wearExtras(x);}
 renderSkins();renderSwatches();syncOptions();applyTheme();refreshWallUI();refreshParts();render();
 </script>
 </body>
