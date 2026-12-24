@@ -1825,8 +1825,28 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeFx();});
 
 // ---- 프리셋 ----
 const PKEY='msggen.presets.v1';
-function loadPresets(){try{return JSON.parse(localStorage.getItem(PKEY)||'[]');}catch(e){return [];}}
-function storePresets(list){try{localStorage.setItem(PKEY,JSON.stringify(list));return true;}catch(e){toast('저장 공간이 부족해요. 사진이 많은 프리셋을 지워 주세요');return false;}}
+function loadPresets(){return STORE[PKEY]||[];}
+// 사진이 많아도 넉넉하게: 프리셋과 스킨은 용량이 큰 IndexedDB에 저장 (못 쓰는 환경이면 예전처럼 localStorage)
+const STORE={};let _db=null;
+const readOld=k=>{try{const l=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(l)?l:[];}catch(e){return [];}};
+function openDB(){return new Promise(res=>{let rq;try{rq=indexedDB.open('msggen',1);}catch(e){res(null);return;}
+  const t=setTimeout(()=>res(null),4000),end=v=>{clearTimeout(t);res(v);};
+  rq.onupgradeneeded=()=>rq.result.createObjectStore('kv');
+  rq.onsuccess=()=>{rq.result.onversionchange=()=>rq.result.close();end(rq.result);};rq.onerror=()=>end(null);});}
+// 저장 직전에 최신 목록을 다시 읽어 고치므로 창을 여러 개 열어도 서로 덮어쓰지 않음
+function dbEdit(key,fn){return new Promise((res,rej)=>{let next;const tx=_db.transaction('kv','readwrite'),st=tx.objectStore('kv'),g=st.get(key);
+  g.onsuccess=()=>{try{next=fn(Array.isArray(g.result)?g.result:[]);st.put(next,key);}catch(e){tx.abort();}};
+  tx.oncomplete=()=>{STORE[key]=next;res();};tx.onabort=tx.onerror=()=>rej(tx.error||new Error('db'));});}
+async function editList(key,fn){
+  try{if(_db)await dbEdit(key,fn);
+    else{const next=fn(readOld(key));localStorage.setItem(key,JSON.stringify(next));STORE[key]=next;}
+    return true;}
+  catch(e){console.error(e);toast('저장하지 못했어요. 기기 저장 공간을 확인하거나 안 쓰는 프리셋을 지워 주세요');return false;}}
+// 예전 자리에 있던 목록은 새 자리로 옮기고, 옮겨진 것을 확인한 뒤에만 지움
+async function initStore(keys){_db=await openDB();
+  for(const k of keys){const old=readOld(k);STORE[k]=old;if(!_db)continue;
+    try{await dbEdit(k,l=>[...l,...old.filter(o=>!l.some(x=>x.name===o.name))]);localStorage.removeItem(k);}
+    catch(e){console.error(e);_db=null;}}}
 const PFIELDS=['skin','theme','phone','showRead','fxStill','round','split','splitH','wallpaper','wallDim','avatars','roomAvatar','roomName','roomEdited','nickOf','meName','statusMsg','ratio','ratioH','fontScale','customSkin'];
 function themeSwatch(k){if(k==='native')return `linear-gradient(135deg,#e6e6ea 50%,#9a9aa2 50%)`;const t=THEMES.find(x=>x.key===k);if(!t)return '#ccc';return t.dark?`linear-gradient(135deg,${t.bg} 50%,${t.sw} 50%)`:t.sw;}
 function renderPresets(){const box=$('#plist');const list=loadPresets();box.className=list.length?'plist':'';
@@ -1836,7 +1856,7 @@ function renderPresets(){const box=$('#plist');const list=loadPresets();box.clas
     const n=Object.keys(p.data.avatars||{}).length;
     d.innerHTML=`<span class="pdot" style="background:${themeSwatch(p.data.theme)}"></span><span class="pt"><b>${escapeHTML(p.name)}</b><small>${escapeHTML((SKINS[p.data.skin]||{}).label||'')} · ${p.data.theme==='native'?'원본':escapeHTML(THEME_NAMES[p.data.theme]||p.data.theme)}${n?` · 프로필 ${n}`:''}${p.data.wallpaper?' · 배경':''}</small></span><button class="px" aria-label="${escapeHTML(p.name)} 지우기"><svg class="ic"><use href="#i-x"/></svg></button>`;
     d.onclick=()=>applyPreset(p);
-    d.querySelector('.px').onclick=e=>{e.stopPropagation();const l=loadPresets();l.splice(i,1);storePresets(l);renderPresets();};
+    d.querySelector('.px').onclick=async e=>{e.stopPropagation();await editList(PKEY,l=>l.filter(x=>x.name!==p.name));renderPresets();};
     box.appendChild(d);});}
 function applyPreset(p){const d=p.data;
   PFIELDS.forEach(k=>{if(d[k]!==undefined)state[k]=JSON.parse(JSON.stringify(d[k]));});
@@ -1850,10 +1870,10 @@ function applyPreset(p){const d=p.data;
   if(state.ratio!=='free'&&state.ratio!=='custom'&&!RATIOS[state.ratio])state.ratio='free';state.ratioH=clampH(state.ratioH);syncFont();saveSize();
   syncSplit();renderSkins();renderSwatches();syncOptions();applyTheme();refreshWallUI();refreshParts();render();
   closePreset();toast(`'${p.name}' 프리셋을 불러왔어요`);}
-$('#presetSave').onclick=()=>{const inp=$('#presetName');const name=inp.value.trim()||`프리셋 ${loadPresets().length+1}`;
+$('#presetSave').onclick=async()=>{await storeReady;const inp=$('#presetName');const name=inp.value.trim()||`프리셋 ${loadPresets().length+1}`;
   const data={};PFIELDS.forEach(k=>data[k]=state[k]);
-  const list=loadPresets().filter(x=>x.name!==name);list.unshift({name,data});
-  if(storePresets(list)){inp.value='';renderPresets();toast(`'${name}' 프리셋을 저장했어요`);}};
+  data.avatars=Object.assign({},state.avatars);
+  if(await editList(PKEY,l=>[{name,data},...l.filter(x=>x.name!==name)])){inp.value='';renderPresets();toast(`'${name}' 프리셋을 저장했어요`);}};
 $('#presetName').onkeydown=e=>{if(e.key==='Enter')$('#presetSave').click();};
 const pPop=$('#presetPop');
 function closePreset(){pPop.hidden=true;$('#presetBtn').setAttribute('aria-expanded','false');}
@@ -2063,12 +2083,11 @@ function skinSlots(v){const custom=state.skin==='custom'&&SKIN&&!SKIN.error;
 const skinSrc=$('#skinSrc');let skinDeb,skinPrev=null;
 function setSkinSrc(v,keep){if(keep&&state.customSkin.trim()&&state.customSkin!==v&&state.customSkin!==BASE_SKIN&&!loadSkins().some(x=>x.src===state.customSkin)){skinPrev=state.customSkin;$('#skinUndo').hidden=false;}
   state.customSkin=v;if(skinSrc.value!==v)skinSrc.value=v;
-  try{localStorage.setItem(SKIN_KEY,v);}catch(e){toast('저장 공간이 부족해서 스킨을 기억하지 못했어요. 사진이 많은 프리셋을 지워 주세요');}
+  try{localStorage.setItem(SKIN_KEY,v);}catch(e){toast('이 브라우저에 스킨 코드를 기억하지 못했어요. HTML 파일로도 보관해 주세요');}
   applySkin();renderSkinList();if(state.skin==='custom')render();}
 // 저장한 스킨 목록
 const SKINS_KEY='msggen.skins.v1',LAST_KEY='msggen.last.v1';
-function loadSkins(){try{const l=JSON.parse(localStorage.getItem(SKINS_KEY)||'[]');return Array.isArray(l)?l:[];}catch(e){return [];}}
-function storeSkins(l){try{localStorage.setItem(SKINS_KEY,JSON.stringify(l));return true;}catch(e){toast('저장 공간이 부족해요. 사진이 많은 프리셋을 지워 주세요');return false;}}
+function loadSkins(){return STORE[SKINS_KEY]||[];}
 // 스킨에는 HTML과 함께 상태 메시지, 프로필 사진, 채팅방 사진도 넣음
 let curSkin='';
 function wearExtras(x){if(x.statusMsg!==undefined){state.statusMsg=x.statusMsg;$('#statusMsg').value=x.statusMsg;}
@@ -2082,14 +2101,14 @@ function renderSkinList(){const box=$('#skinList'),l=loadSkins();box.innerHTML='
   l.forEach(x=>{const d=document.createElement('div');d.className='myskin'+(x.name===curSkin&&x.src===state.customSkin?' on':'');
     const go=document.createElement('button');go.className='go';go.textContent=x.name;go.onclick=()=>{flushSkin();curSkin=x.name;$('#skinName').value=x.name;wearExtras(x);setSkinSrc(x.src,true);saveLast();};
     const rm=document.createElement('button');rm.className='rm';rm.textContent='×';rm.setAttribute('aria-label',x.name+' 지우기');
-    rm.onclick=()=>{if(!rm.classList.contains('ask')){rm.classList.add('ask');rm.textContent='지우기';setTimeout(()=>{rm.classList.remove('ask');rm.textContent='×';},3000);return;}
-      if(storeSkins(loadSkins().filter(y=>y.name!==x.name))){renderSkinList();toast(`'${x.name}' 스킨을 지웠어요`);}};
+    rm.onclick=async()=>{if(!rm.classList.contains('ask')){rm.classList.add('ask');rm.textContent='지우기';setTimeout(()=>{rm.classList.remove('ask');rm.textContent='×';},3000);return;}
+      if(await editList(SKINS_KEY,l=>l.filter(y=>y.name!==x.name))){renderSkinList();toast(`'${x.name}' 스킨을 지웠어요`);}};
     d.append(go,rm);box.appendChild(d);});}
-$('#skinSave').onclick=()=>{flushSkin();const inp=$('#skinName'),l=loadSkins();
+$('#skinSave').onclick=async()=>{await storeReady;flushSkin();const inp=$('#skinName'),l=loadSkins();
   if(!state.customSkin.trim()){toast('HTML을 먼저 넣어 주세요');return;}
   let name=inp.value.trim();if(!name){let n=1;while(l.some(x=>x.name==='내 스킨 '+n))n++;name='내 스킨 '+n;}
-  const i=l.findIndex(x=>x.name===name),item={name,src:state.customSkin,statusMsg:state.statusMsg,avatars:Object.assign({},state.avatars),roomAvatar:state.roomAvatar};if(i>=0)l[i]=item;else l.push(item);
-  if(storeSkins(l)){curSkin=name;inp.value=name;renderSkinList();saveLast();toast(i>=0?`'${name}' 스킨을 지금 모습으로 바꿔 저장했어요`:`'${name}' 스킨을 저장했어요`);}};
+  const i=l.findIndex(x=>x.name===name),item={name,src:state.customSkin,statusMsg:state.statusMsg,avatars:Object.assign({},state.avatars),roomAvatar:state.roomAvatar};
+  if(await editList(SKINS_KEY,a=>a.some(x=>x.name===name)?a.map(x=>x.name===name?item:x):[...a,item])){curSkin=name;inp.value=name;renderSkinList();saveLast();toast(i>=0?`'${name}' 스킨을 지금 모습으로 바꿔 저장했어요`:`'${name}' 스킨을 저장했어요`);}};
 $('#skinName').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('#skinSave').click();};
 // 붙여넣자마자 창을 닫아도 남도록 바로 반영
 function flushSkin(){clearTimeout(skinDeb);if(skinSrc.value!==state.customSkin)setSkinSrc(skinSrc.value);}
@@ -2164,7 +2183,9 @@ syncFont();
 let savedSkin=null;try{savedSkin=localStorage.getItem(SKIN_KEY);}catch(e){}
 state.customSkin=savedSkin||BASE_SKIN;skinSrc.value=state.customSkin;applySkin();syncSize();
 try{const z=JSON.parse(localStorage.getItem(LAST_KEY)||'null');if(z){if(SKINS[z.skin])state.skin=z.skin;if(z.theme==='native'||ALL_THEMES.some(t=>t.key===z.theme))state.theme=z.theme;curSkin=z.name||'';}}catch(e){}
-{const x=syncSkinName();if(x&&state.skin==='custom')wearExtras(x);}
+const storeReady=initStore([PKEY,SKINS_KEY]).then(()=>{const x=syncSkinName();
+  if(x&&state.skin==='custom'&&!state.statusMsg&&!Object.keys(state.avatars).length&&!state.roomAvatar)wearExtras(x);
+  render();if(!pPop.hidden)renderPresets();});
 renderSkins();renderSwatches();syncOptions();applyTheme();refreshWallUI();refreshParts();render();
 </script>
 </body>
