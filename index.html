@@ -1029,7 +1029,7 @@ const OOC_TEMPLATE=`*[OOC: 이전 RP 중지. 새로운 상황 전개. NPC와 PC 
 
 메시지 내용에는 PC와 NPC의 감정이나 상태에 따라 HTML 형식 사용 가능. 필요할 경우 오타를 내도 괜찮다.]*`;
 
-const state={skin:'kakao',theme:'rose',showRead:false,phone:false,meName:'',roomName:'',roomEdited:false,nickOf:'',statusMsg:'',fx:{},fxStill:true,parsed:[],parts:[],avatars:{},roomAvatar:'',slotPhotos:{},stkPhotos:{},wallpaper:'',wallDim:30,split:false,splitH:620,round:true,ratio:'free',ratioH:1600,fontScale:100,customSkin:''};
+const state={skin:'kakao',theme:'rose',showRead:false,phone:false,meName:'',roomName:'',roomEdited:false,roomPending:false,rooms:{},mine:[],statusMsg:'',fx:{},fxStill:true,parsed:[],parts:[],avatars:{},roomAvatar:'',slotPhotos:{},stkPhotos:{},wallpaper:'',wallDim:30,split:false,splitH:620,round:true,ratio:'free',ratioH:1600,fontScale:100,customSkin:''};
 const $=s=>document.querySelector(s);
 const card=$('#chatCard');
 const msgsEl=$('#msgs');
@@ -1206,11 +1206,30 @@ function layoutWall(){const im=msgsEl.querySelector('.wall>img');if(!im)return;
   Object.assign(im.style,{width:w+'px',height:h+'px',left:((W-w)/2)+'px',top:((H-h)/2)+'px'});}
 if(window.ResizeObserver)new ResizeObserver(()=>layoutWall()).observe(msgsEl);
 
-$('#statusMsg').oninput=function(){state.statusMsg=this.value;render();};
-$('#roomName').oninput=function(){state.roomName=this.value;state.roomEdited=true;state.nickOf=state.parts.length===2?state.parts.find(n=>n!==state.meName)||'':'';refreshParts();render();};
+$('#statusMsg').oninput=function(){state.statusMsg=this.value;render();saveLast();};
+$('#roomName').oninput=function(){state.roomName=this.value;state.roomEdited=true;const k=roomKeyOf();
+  if(k){state.rooms[k]=this.value;roomKeyNow=k;state.roomPending=false;}else state.roomPending=true;
+  refreshParts();render();saveLast();};
+// 채팅방 이름은 상대(단톡은 참여자 묶음)마다 기억해서, 문자를 지우고 새로 넣어도 같은 사람이면 그대로 나옴
+let roomKeyNow='';
+function roomKeyOf(){const n=state.parts;return n.length===2?(n.find(x=>x!==state.meName)||''):n.length>2?[...n].sort().join('|'):'';}
+function resolveRoom(force){const n=state.parts;if(!n.length)return;
+  const k=roomKeyOf();
+  if(!k){if(!state.roomEdited){state.roomName=n[0];$('#roomName').value=n[0];}return;}
+  if(k===roomKeyNow&&state.roomEdited&&!force)return;
+  roomKeyNow=k;
+  if(state.roomPending){state.roomPending=false;state.roomEdited=true;state.rooms[k]=state.roomName;saveLast();}
+  else{const has=Object.prototype.hasOwnProperty.call(state.rooms,k);state.roomEdited=has;state.roomName=has?state.rooms[k]:(n.length>2?'':k);}
+  if($('#roomName').value!==state.roomName)$('#roomName').value=state.roomName;}
+function roomSnap(){return {name:state.roomName,key:state.roomPending?'':(roomKeyOf()||roomKeyNow),edited:state.roomEdited};}
+function wearRoom(x){if(!x)return;
+  if(x.edited&&x.key)state.rooms[x.key]=x.name;
+  if(x.edited&&!x.key)state.roomPending=true;
+  if(!state.parts.length||(x.edited&&!x.key)){state.roomName=x.name;state.roomEdited=x.edited;roomKeyNow=x.key;$('#roomName').value=x.name;}
+  resolveRoom(true);}
 // 1:1 대화에서 채팅방 이름을 바꾸면 상대 이름도 그 이름으로 보여 줌 (사진·좌우는 원래 이름으로 기억)
 function dispName(n){const r=state.roomName.trim();
-  return state.roomEdited&&r&&state.parts.length===2&&n===state.nickOf&&n!==state.meName&&!state.parts.includes(r)?r:n;}
+  return state.roomEdited&&r&&state.parts.length===2&&n!==state.meName&&!state.parts.includes(r)?r:n;}
 
 // ---- balanced-bracket parser ----
 function parse(text){const out=[];let i=0;const n=text.length;let lastSender=null,lastTime='';
@@ -1295,15 +1314,13 @@ function refreshRoomAv(){const btn=$('#roomAv');
   btn.classList.toggle('noimg',!state.roomAvatar);
   $('#roomAvDel').classList.toggle('show',!!state.roomAvatar);}
 $('#roomAv').onclick=()=>pickAvatar('__room__');
-$('#roomAvDel').onclick=()=>{state.roomAvatar='';refreshRoomAv();render();};
+$('#roomAvDel').onclick=()=>{state.roomAvatar='';refreshRoomAv();render();saveFace();};
 
 function refreshParts(){const names=[];
   state.parsed.forEach(o=>{if(o.type==='msg'&&!names.includes(o.sender))names.push(o.sender);});
   state.parts=names;
-  if(!state.meName||!names.includes(state.meName))state.meName=names[1]||names[0]||'';
-  if(!state.roomEdited){const other=names.length>2?'':(names.find(n=>n!==state.meName)||names[0]||'');
-    state.roomName=other;$('#roomName').value=other;}
-  if(state.roomEdited&&names.length===2&&!names.includes(state.nickOf))state.nickOf=names.find(n=>n!==state.meName)||'';
+  if(!state.meName||!names.includes(state.meName))state.meName=state.mine.find(n=>names.includes(n))||names[1]||names[0]||'';
+  resolveRoom();
   refreshRoomAv();
   const box=$('#parts');box.innerHTML='';
   $('#swapBtn').style.display=names.length===2?'flex':'none';
@@ -1315,16 +1332,16 @@ function refreshParts(){const names=[];
       <button class="mebtn ${me?'on':''}">나</button>`;
     const pav=d.querySelector('.pav');paintAv(pav,src,n);
     pav.onclick=()=>pickAvatar(n);
-    d.querySelector('.pdel').onclick=()=>{delete state.avatars[n];refreshParts();render();};
+    d.querySelector('.pdel').onclick=()=>{delete state.avatars[n];refreshParts();render();saveFace();};
     d.querySelector('.mebtn').onclick=()=>setMe(n);
     box.appendChild(d);});}
-function setMe(n){state.meName=n;
-  if(!state.roomEdited&&state.parts.length<=2){const o=state.parts.find(x=>x!==n)||n;state.roomName=o;$('#roomName').value=o;}
-  refreshParts();render();}
+function setMe(n){state.meName=n;state.mine=[n,...state.mine.filter(x=>!state.parts.includes(x))].slice(0,30);
+  refreshParts();render();saveLast();}
 $('#swapBtn').onclick=()=>{if(state.parts.length!==2)return;const o=state.parts.find(n=>n!==state.meName);if(o)setMe(o);};
 
 function pickAvatar(key){pickImage({max:512,square:true},sq=>{
       if(key==='__room__')state.roomAvatar=sq;else state.avatars[key]=sq;
+      saveFace();
       refreshParts();render();toast('프로필 사진을 넣었어요');});}
 // 휴대폰 사진은 크기가 커서 저장 화질에 충분한 만큼만 줄여서 넣음
 function pickStk(idx){pickImage({max:640},u=>{state.stkPhotos[idx]=u;render();});}
@@ -1515,7 +1532,7 @@ function drawStill(rows){msgsEl.querySelectorAll('.fxlayer').forEach(x=>x.remove
 
 let deb;
 $('#ooc').oninput=function(){clearTimeout(deb);const v=this.value;deb=setTimeout(()=>{state.parsed=prepFx(parse(v));refreshParts();render();},110);};
-$('#clearBtn').onclick=()=>{$('#ooc').value='';state.parsed=[];state.roomEdited=false;state.nickOf='';state.meName='';state.slotPhotos={};state.stkPhotos={};state.fx={};refreshParts();render();};
+$('#clearBtn').onclick=()=>{$('#ooc').value='';state.parsed=[];state.meName='';state.slotPhotos={};state.stkPhotos={};state.fx={};refreshParts();render();};
 
 $('#oocTpl').textContent=OOC_TEMPLATE;
 function copyText(t){
@@ -1845,9 +1862,9 @@ async function editList(key,fn){
 // 예전 자리에 있던 목록은 새 자리로 옮기고, 옮겨진 것을 확인한 뒤에만 지움
 async function initStore(keys){_db=await openDB();
   for(const k of keys){const old=readOld(k);STORE[k]=old;if(!_db)continue;
-    try{await dbEdit(k,l=>[...l,...old.filter(o=>!l.some(x=>x.name===o.name))]);localStorage.removeItem(k);}
+    try{await dbEdit(k,l=>[...l,...old.filter(o=>!l.some(x=>x.name===o.name))]);if(old.length)localStorage.removeItem(k);}
     catch(e){console.error(e);_db=null;}}}
-const PFIELDS=['skin','theme','phone','showRead','fxStill','round','split','splitH','wallpaper','wallDim','avatars','roomAvatar','roomName','roomEdited','nickOf','meName','statusMsg','ratio','ratioH','fontScale','customSkin'];
+const PFIELDS=['skin','theme','phone','showRead','fxStill','round','split','splitH','wallpaper','wallDim','avatars','roomAvatar','meName','statusMsg','ratio','ratioH','fontScale','customSkin'];
 function themeSwatch(k){if(k==='native')return `linear-gradient(135deg,#e6e6ea 50%,#9a9aa2 50%)`;const t=THEMES.find(x=>x.key===k);if(!t)return '#ccc';return t.dark?`linear-gradient(135deg,${t.bg} 50%,${t.sw} 50%)`:t.sw;}
 function renderPresets(){const box=$('#plist');const list=loadPresets();box.className=list.length?'plist':'';
   if(!list.length){box.innerHTML='<div class="pempty">아직 저장한 프리셋이 없어요</div>';return;}
@@ -1863,16 +1880,18 @@ function applyPreset(p){const d=p.data;
   state.avatars=Object.assign({},state.avatars);
   if(!SKINS[state.skin])state.skin='kakao';
   if(state.theme!=='native'&&!ALL_THEMES.some(t=>t.key===state.theme))state.theme='rose';
-  state.roomEdited=d.roomEdited!==undefined?d.roomEdited:!!d.roomName;if(d.nickOf===undefined)state.nickOf='';$('#roomName').value=state.roomName||'';$('#statusMsg').value=state.statusMsg||'';
+  if(d.meName)state.mine=[d.meName,...state.mine.filter(x=>x!==d.meName&&!state.parts.includes(x))].slice(0,30);
+  // 예전 프리셋은 이름만 들어 있음
+  wearRoom(d.room||(d.roomName&&d.roomEdited!==false?{name:d.roomName,key:d.nickOf||'',edited:!state.parts.includes(d.roomName)}:null));$('#statusMsg').value=state.statusMsg||'';
   [['#readToggle','showRead'],['#phoneToggle','phone'],['#fxStillToggle','fxStill'],['#roundToggle','round'],['#splitToggle','split']].forEach(([sel,k])=>{const el=$(sel);el.classList.toggle('on',!!state[k]);el.setAttribute('aria-checked',!!state[k]);});
   if(d.customSkin!==undefined){skinSrc.value=state.customSkin;try{localStorage.setItem(SKIN_KEY,state.customSkin);}catch(e){}applySkin();syncSkinName();}
-  saveLast();
+  saveLast();saveFace();
   if(state.ratio!=='free'&&state.ratio!=='custom'&&!RATIOS[state.ratio])state.ratio='free';state.ratioH=clampH(state.ratioH);syncFont();saveSize();
   syncSplit();renderSkins();renderSwatches();syncOptions();applyTheme();refreshWallUI();refreshParts();render();
   closePreset();toast(`'${p.name}' 프리셋을 불러왔어요`);}
 $('#presetSave').onclick=async()=>{await storeReady;const inp=$('#presetName');const name=inp.value.trim()||`프리셋 ${loadPresets().length+1}`;
   const data={};PFIELDS.forEach(k=>data[k]=state[k]);
-  data.avatars=Object.assign({},state.avatars);
+  data.room=roomSnap();data.avatars=Object.assign({},state.avatars);
   if(await editList(PKEY,l=>[{name,data},...l.filter(x=>x.name!==name)])){inp.value='';renderPresets();toast(`'${name}' 프리셋을 저장했어요`);}};
 $('#presetName').onkeydown=e=>{if(e.key==='Enter')$('#presetSave').click();};
 const pPop=$('#presetPop');
@@ -2093,7 +2112,7 @@ let curSkin='';
 function wearExtras(x){if(x.statusMsg!==undefined){state.statusMsg=x.statusMsg;$('#statusMsg').value=x.statusMsg;}
   const av=x.avatars||{};
   if(Object.keys(av).length||x.roomAvatar){state.avatars=Object.assign({},state.avatars,av);state.roomAvatar=x.roomAvatar||'';}
-  refreshParts();}
+  wearRoom(x.room);refreshParts();saveLast();saveFace();}
 function syncSkinName(){const l=loadSkins(),x=l.find(y=>y.name===curSkin&&y.src===state.customSkin)||l.find(y=>y.src===state.customSkin);
   curSkin=x?x.name:'';$('#skinName').value=curSkin;renderSkinList();return x;}
 function renderSkinList(){const box=$('#skinList'),l=loadSkins();box.innerHTML='';
@@ -2107,14 +2126,17 @@ function renderSkinList(){const box=$('#skinList'),l=loadSkins();box.innerHTML='
 $('#skinSave').onclick=async()=>{await storeReady;flushSkin();const inp=$('#skinName'),l=loadSkins();
   if(!state.customSkin.trim()){toast('HTML을 먼저 넣어 주세요');return;}
   let name=inp.value.trim();if(!name){let n=1;while(l.some(x=>x.name==='내 스킨 '+n))n++;name='내 스킨 '+n;}
-  const i=l.findIndex(x=>x.name===name),item={name,src:state.customSkin,statusMsg:state.statusMsg,avatars:Object.assign({},state.avatars),roomAvatar:state.roomAvatar};
+  const i=l.findIndex(x=>x.name===name),item={name,src:state.customSkin,statusMsg:state.statusMsg,room:roomSnap(),avatars:Object.assign({},state.avatars),roomAvatar:state.roomAvatar};
   if(await editList(SKINS_KEY,a=>a.some(x=>x.name===name)?a.map(x=>x.name===name?item:x):[...a,item])){curSkin=name;inp.value=name;renderSkinList();saveLast();toast(i>=0?`'${name}' 스킨을 지금 모습으로 바꿔 저장했어요`:`'${name}' 스킨을 저장했어요`);}};
 $('#skinName').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('#skinSave').click();};
 // 붙여넣자마자 창을 닫아도 남도록 바로 반영
 function flushSkin(){clearTimeout(skinDeb);if(skinSrc.value!==state.customSkin)setSkinSrc(skinSrc.value);}
 window.addEventListener('pagehide',flushSkin);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSkin();});
-function saveLast(){try{localStorage.setItem(LAST_KEY,JSON.stringify({skin:state.skin,theme:state.theme,name:curSkin}));}catch(e){}}
+function saveLast(){try{localStorage.setItem(LAST_KEY,JSON.stringify({skin:state.skin,theme:state.theme,name:curSkin,statusMsg:state.statusMsg,roomName:state.roomName,roomEdited:state.roomEdited,roomPending:state.roomPending,roomKey:roomKeyNow,rooms:state.rooms,mine:state.mine}));}catch(e){}}
+// 마지막에 쓰던 프로필 사진
+const FACE_KEY='msggen.face.v1';
+function saveFace(){const f={name:'face',avatars:Object.assign({},state.avatars),roomAvatar:state.roomAvatar};storeReady.then(()=>editList(FACE_KEY,()=>[f]));}
 skinSrc.oninput=()=>{clearTimeout(skinDeb);skinDeb=setTimeout(()=>setSkinSrc(skinSrc.value),200);};
 $('#skinUndo').onclick=()=>{if(skinPrev==null)return;const p=skinPrev;skinPrev=null;$('#skinUndo').hidden=true;setSkinSrc(p);toast('이전 코드로 되돌렸어요');};
 $('#skinAsk').onclick=()=>copyText(SKIN_PROMPT).then(()=>toast('요청문을 복사했어요. 끝에 원하는 분위기를 적어 보내세요'),()=>toast('복사하지 못했어요'));
@@ -2182,9 +2204,13 @@ try{const z=JSON.parse(localStorage.getItem(SIZE_KEY)||'null');if(z&&(z.ratio===
 syncFont();
 let savedSkin=null;try{savedSkin=localStorage.getItem(SKIN_KEY);}catch(e){}
 state.customSkin=savedSkin||BASE_SKIN;skinSrc.value=state.customSkin;applySkin();syncSize();
-try{const z=JSON.parse(localStorage.getItem(LAST_KEY)||'null');if(z){if(SKINS[z.skin])state.skin=z.skin;if(z.theme==='native'||ALL_THEMES.some(t=>t.key===z.theme))state.theme=z.theme;curSkin=z.name||'';}}catch(e){}
-const storeReady=initStore([PKEY,SKINS_KEY]).then(()=>{const x=syncSkinName();
-  if(x&&state.skin==='custom'&&!state.statusMsg&&!Object.keys(state.avatars).length&&!state.roomAvatar)wearExtras(x);
+let hadLast=false;
+try{const z=JSON.parse(localStorage.getItem(LAST_KEY)||'null');if(z){if(SKINS[z.skin])state.skin=z.skin;if(z.theme==='native'||ALL_THEMES.some(t=>t.key===z.theme))state.theme=z.theme;curSkin=z.name||'';
+  if(z.rooms&&typeof z.rooms==='object')state.rooms=z.rooms;if(Array.isArray(z.mine))state.mine=z.mine;
+  if(z.statusMsg!==undefined){hadLast=true;state.statusMsg=z.statusMsg;$('#statusMsg').value=z.statusMsg;state.roomName=z.roomName||'';state.roomEdited=!!z.roomEdited;state.roomPending=!!z.roomPending;roomKeyNow=z.roomKey||'';$('#roomName').value=state.roomName;}}}catch(e){}
+const storeReady=initStore([PKEY,SKINS_KEY,FACE_KEY]).then(()=>{const x=syncSkinName(),f=STORE[FACE_KEY]&&STORE[FACE_KEY][0];
+  if(f){state.avatars=Object.assign({},f.avatars,state.avatars);state.roomAvatar=state.roomAvatar||f.roomAvatar||'';refreshParts();}
+  if(x&&state.skin==='custom'&&!hadLast&&!f&&!state.statusMsg&&!Object.keys(state.avatars).length&&!state.roomAvatar)wearExtras(x);
   render();if(!pPop.hidden)renderPresets();});
 renderSkins();renderSwatches();syncOptions();applyTheme();refreshWallUI();refreshParts();render();
 </script>
